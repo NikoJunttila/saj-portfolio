@@ -1,12 +1,12 @@
 <script lang="ts">
+	import { Sparkles, Brush, Layers, Heart, Zap, ImagePlay } from '@lucide/svelte';
 	// Landing Page
 	let selectedImage: string | null = $state(null);
 </script>
 
 <!-- Hero Section -->
 <section class="relative h-screen w-full overflow-hidden">
-	<!-- Video Background -->
-	<!-- Video Background -->
+	<!-- Background Image -->
 	<div class="absolute top-0 left-0 w-full h-full overflow-hidden z-0">
 		<img
 			class="w-full h-full object-cover animate-ken-burns"
@@ -44,19 +44,73 @@
 
 <!-- Info Section -->
 <section class="container mx-auto px-4 py-16">
-	<p class="text-lg opacity-80 leading-relaxed mb-8">
-		Please review my terms of service before commissioning. I work closely with clients to ensure
-		the final piece meets their expectations. Turnaround time varies depending on complexity, but I
-		strive to keep you updated every step of the way.
-	</p>
+	<div class="mb-14">
+		<div class="flex items-center gap-3 mb-4">
+			<div class="w-1 h-10 rounded-full bg-gradient-to-b from-primary-500 to-secondary-500"></div>
+			<h2 class="h2 text-4xl font-bold">What I Offer</h2>
+		</div>
+		<p class="text-lg opacity-70 leading-relaxed max-w-2xl mb-8">
+			Custom character illustrations tailored to your vision — explore my style, browse the
+			commission sheet, and reach out whenever you're ready.
+		</p>
+		<div class="grid grid-cols-1 sm:grid-cols-3 gap-4">
+			<div class="card p-5 variant-glass-surface flex items-start gap-4">
+				<div class="w-10 h-10 rounded-full bg-primary-500/15 flex items-center justify-center shrink-0">
+					<ImagePlay class="w-5 h-5 text-primary-500" />
+				</div>
+				<div>
+					<p class="font-semibold mb-0.5">Original Characters</p>
+					<p class="text-sm opacity-60">Bring your OC to life exactly as you imagined</p>
+				</div>
+			</div>
+			<div class="card p-5 variant-glass-surface flex items-start gap-4">
+				<div class="w-10 h-10 rounded-full bg-secondary-500/15 flex items-center justify-center shrink-0">
+					<Heart class="w-5 h-5 text-secondary-500" />
+				</div>
+				<div>
+					<p class="font-semibold mb-0.5">Client-First Process</p>
+					<p class="text-sm opacity-60">Revisions included, updates at every step</p>
+				</div>
+			</div>
+			<div class="card p-5 variant-glass-surface flex items-start gap-4">
+				<div class="w-10 h-10 rounded-full bg-tertiary-500/15 flex items-center justify-center shrink-0">
+					<Zap class="w-5 h-5 text-tertiary-500" />
+				</div>
+				<div>
+					<p class="font-semibold mb-0.5">Clear Pricing</p>
+					<p class="text-sm opacity-60">No surprises — see exactly what you get</p>
+				</div>
+			</div>
+		</div>
+	</div>
 	<div class="grid grid-cols-1 md:grid-cols-2 gap-8 items-center mb-16">
-		<div class="space-y-4">
+		<div class="space-y-5">
 			<h2 class="h2 text-4xl font-bold">My Style</h2>
 			<p class="text-lg opacity-80 leading-relaxed">
 				I specialize in character design and illustration, focusing on expressive poses and vibrant
 				colors. Whether you need a reference sheet, a full illustration, or a simple sketch, I'm
 				here to help you visualize your ideas.
 			</p>
+			<div class="flex flex-col gap-3 pt-1">
+				<div class="flex items-center gap-3">
+					<div class="w-9 h-9 rounded-full bg-primary-500/15 flex items-center justify-center shrink-0">
+						<Sparkles class="w-4 h-4 text-primary-500" />
+					</div>
+					<span class="text-base opacity-85">Expressive poses & dynamic compositions</span>
+				</div>
+				<div class="flex items-center gap-3">
+					<div class="w-9 h-9 rounded-full bg-secondary-500/15 flex items-center justify-center shrink-0">
+						<Brush class="w-4 h-4 text-secondary-500" />
+					</div>
+					<span class="text-base opacity-85">Vibrant colors & polished rendering</span>
+				</div>
+				<div class="flex items-center gap-3">
+					<div class="w-9 h-9 rounded-full bg-tertiary-500/15 flex items-center justify-center shrink-0">
+						<Layers class="w-4 h-4 text-tertiary-500" />
+					</div>
+					<span class="text-base opacity-85">Sketches, busts, full-body & ref sheets</span>
+				</div>
+			</div>
 		</div>
 		<button
 			class="card p-2 variant-glass-surface shadow-2xl rotate-2 hover:rotate-0 transition-transform duration-500 cursor-zoom-in"
@@ -77,7 +131,7 @@
 		>
 			<img
 				src="/comm_sheet.gif"
-				alt="Additional Info"
+				alt="Commission sheet"
 				class="w-full h-auto rounded-container-token"
 			/>
 		</button>
@@ -105,19 +159,19 @@
 		<div class="space-y-4">
 			<h2 class="h2 text-4xl font-bold">Process & Terms</h2>
 			<p class="text-lg opacity-80 leading-relaxed">
-				Please review my terms of service before commissioning. I work closely with clients to
-				ensure the final piece meets their expectations. Turnaround time varies depending on
-				complexity, but I strive to keep you updated every step of the way.
+				I work closely with each client from first message to final delivery. Payment is taken
+				upfront, revisions are included, and I keep you in the loop at every stage. Please review
+				my full terms before reaching out.
 			</p>
 			<a href="/contact" class="btn preset-tonal-secondary mt-4"> Get in Touch </a>
 		</div>
 		<button
-			class="card p-2 variant-glass-surface shadow-2xl -rotate-2 hover:rotate-0 transition-transform duration-500 order-2 md:order-1 cursor-zoom-in"
+			class="card p-2 variant-glass-surface shadow-2xl rotate-2 hover:rotate-0 transition-transform duration-500 cursor-zoom-in"
 			onclick={() => (selectedImage = '/additional_info.webp')}
 		>
 			<img
 				src="/additional_info.webp"
-				alt="Additional Info"
+				alt="Process and terms info"
 				class="w-full h-auto rounded-container-token"
 			/>
 		</button>
