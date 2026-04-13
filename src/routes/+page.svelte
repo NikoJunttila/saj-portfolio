@@ -81,9 +81,23 @@
 				class="w-full h-auto rounded-container-token"
 			/>
 		</button>
-		<div class="space-y-4 order-1 md:order-2">
-			<h2 class="h2 text-4xl font-bold">Commission sheet</h2>
-			<p class="text-lg opacity-80 leading-relaxed">lorem ipsum</p>
+		<div class="space-y-5 order-1 md:order-2">
+			<h2 class="h2 text-4xl font-bold">Commission Sheet</h2>
+			<p class="text-lg opacity-80 leading-relaxed">
+				Take a look at everything I currently offer — from quick sketches to fully rendered
+				illustrations. Each tier is clearly priced so you know exactly what you're getting before
+				we even start.
+			</p>
+			<div class="flex flex-wrap gap-2 pt-1">
+				<span class="badge variant-soft-primary">✏️ Sketch</span>
+				<span class="badge variant-soft-secondary">🎨 Full Color</span>
+				<span class="badge variant-soft-tertiary">👤 Bust / Half-body</span>
+				<span class="badge variant-soft-success">🖼️ Full Body</span>
+				<span class="badge variant-soft-warning">✨ Extras & Add-ons</span>
+			</div>
+			<a href="/commissions" class="btn preset-tonal-primary mt-2 w-fit">
+				See Current Commissions →
+			</a>
 		</div>
 	</div>
 
