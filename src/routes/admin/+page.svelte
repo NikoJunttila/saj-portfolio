@@ -15,6 +15,15 @@
 	</div>
 
 	<div class="grid grid-cols-1 md:grid-cols-2 gap-8">
+		<!-- Frontpage -->
+		<a
+			href="/admin/frontpage"
+			class="card p-8 flex flex-col items-center gap-4 hover:preset-tonal-tertiary transition-colors"
+		>
+			<h3 class="h3">Edit Frontpage</h3>
+			<p class="opacity-70 text-center">Change frontpage images and texts.</p>
+		</a>
+
 		<!-- Commissions -->
 		<a
 			href="/admin/commissions"

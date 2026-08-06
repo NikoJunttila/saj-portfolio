@@ -2,25 +2,15 @@
 	import { pb } from '$lib/pocketbase';
 	import type { RecordModel } from 'pocketbase';
 	import { siteConfig } from '$lib/config';
-	import { MessageCircle, Palette, Clock } from '@lucide/svelte';
+	import { MessageCircle, Palette } from '@lucide/svelte';
 
 	let commissions: RecordModel[] = $state([]);
-	let filterStatus: 'all' | 'Done' | 'in_progress' = $state('all');
-
-	let filteredCommissions = $derived(
-		commissions.filter((c) => {
-			if (filterStatus === 'all') return true;
-			if (filterStatus === 'Done') return c.completed;
-			if (filterStatus === 'in_progress') return !c.completed;
-			return true;
-		})
-	);
 
 	$effect(() => {
 		pb.collection('commissions')
 			.getFullList({
 				sort: '-created',
-				filter: 'enabled = true'
+				filter: 'enabled = true && completed = true'
 			})
 			.then((records) => {
 				commissions = records;
@@ -60,44 +50,16 @@
 	<!-- Portfolio Section -->
 	<div class="mb-8">
 		<div class="flex flex-col md:flex-row justify-between items-center mb-8 gap-4">
-			<h2 class="h2 text-center md:text-left">Recent Commissions</h2>
-
-			<!-- Filter Controls -->
-			<div class="flex bg-surface-500/10 p-1 rounded-token">
-				<button
-					class="btn btn-sm {filterStatus === 'all'
-						? 'bg-tertiary-500 text-white'
-						: 'variant-ghost-surface'}"
-					onclick={() => (filterStatus = 'all')}
-				>
-					All
-				</button>
-				<button
-					class="btn btn-sm {filterStatus === 'in_progress'
-						? 'bg-secondary-500 text-white'
-						: 'variant-ghost-surface'}"
-					onclick={() => (filterStatus = 'in_progress')}
-				>
-					In Progress
-				</button>
-				<button
-					class="btn btn-sm {filterStatus === 'Done'
-						? 'bg-success-500 text-white'
-						: 'variant-ghost-surface'}"
-					onclick={() => (filterStatus = 'Done')}
-				>
-					Completed
-				</button>
-			</div>
+			<h2 class="h2 text-center md:text-left">Completed Commissions</h2>
 		</div>
 
-		{#if filteredCommissions.length === 0}
+		{#if commissions.length === 0}
 			<div class="card p-12 text-center">
-				<p class="opacity-50 text-lg">No commissions found for this filter.</p>
+				<p class="opacity-50 text-lg">No completed commissions yet — check back soon!</p>
 			</div>
 		{:else}
 			<div class="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-3 lg:grid-cols-4 gap-6">
-				{#each filteredCommissions as commission (commission.id)}
+				{#each commissions as commission (commission.id)}
 					<a
 						href="/commissions/{commission.id}"
 						class="card p-0 overflow-hidden hover:scale-[1.03] hover:shadow-2xl transition-all duration-300 group"
@@ -137,12 +99,6 @@
 									>
 										<Palette class="w-5 h-5" />
 										{commission.type}
-									</span>
-								{/if}
-								{#if commission.status}
-									<span class="badge variant-soft-primary text-xs flex items-center gap-1">
-										<Clock class="w-5 h-5" />
-										{commission.status}
 									</span>
 								{/if}
 							</div>
