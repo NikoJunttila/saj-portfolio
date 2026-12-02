@@ -1,10 +1,12 @@
 import { pb } from '$lib/pocketbase';
 import type { RecordModel } from 'pocketbase';
+import { siteConfig } from '$lib/config';
 
-// Frontpage content slots stored in the PocketBase `home_content` collection
-// (one record per slot, matched by the unique `slot` field). Missing records,
-// empty fields, or a failed fetch fall back to HOME_DEFAULTS below, so the
-// site renders the original hardcoded content when nothing is configured.
+// Content slots of the commission landing page, stored in the PocketBase
+// `home_content` collection (one record per slot, matched by the unique
+// `slot` field). Missing records, empty fields, or a failed fetch fall back
+// to HOME_DEFAULTS below. Records for slots not listed here (left over from
+// the old home page) are ignored.
 //
 // The collection is created and seeded from /admin/frontpage via
 // setupHomeCollection(). If that ever fails, create it manually in the
@@ -32,81 +34,44 @@ export interface SlotDefinition {
 }
 
 export const HOME_SLOTS: SlotDefinition[] = [
-	{ key: 'hero', label: 'Hero section', fields: ['title', 'text', 'cta', 'image'] },
-	{ key: 'offer', label: '"What I Offer" section', fields: ['title', 'text'], textarea: true },
-	{ key: 'offer_card_1', label: 'Offer card 1', fields: ['title', 'text'] },
-	{ key: 'offer_card_2', label: 'Offer card 2', fields: ['title', 'text'] },
-	{ key: 'offer_card_3', label: 'Offer card 3', fields: ['title', 'text'] },
-	{ key: 'style', label: '"My Style" section', fields: ['title', 'text', 'image'], textarea: true },
-	{ key: 'style_bullet_1', label: 'Style bullet 1', fields: ['text'] },
-	{ key: 'style_bullet_2', label: 'Style bullet 2', fields: ['text'] },
-	{ key: 'style_bullet_3', label: 'Style bullet 3', fields: ['text'] },
+	{ key: 'hero', label: 'Commission sheet (top of the page)', fields: ['image'] },
+	{ key: 'info', label: '"Commission info" heading', fields: ['title'] },
 	{
-		key: 'sheet',
-		label: '"Commission Sheet" section',
-		fields: ['title', 'text', 'cta', 'image'],
+		key: 'instructions',
+		label: 'Instructions (leave an empty line between paragraphs)',
+		fields: ['title', 'text'],
 		textarea: true
 	},
-	{
-		key: 'sheet_badges',
-		label: 'Commission sheet badges (one per line)',
-		fields: ['text'],
-		textarea: true
-	},
-	{
-		key: 'terms',
-		label: '"Process & Terms" section',
-		fields: ['title', 'text', 'cta', 'image'],
-		textarea: true
-	}
+	{ key: 'info_left', label: 'Image left of the instructions', fields: ['image'] },
+	{ key: 'info_right', label: 'Image right of the instructions', fields: ['image'] },
+	{ key: 'order', label: '"Ready to order?" heading', fields: ['title'] },
+	{ key: 'order_kofi', label: 'Ko-fi line and link', fields: ['text', 'cta'] },
+	{ key: 'order_instagram', label: 'Instagram line and link', fields: ['text', 'cta'] },
+	{ key: 'order_email', label: 'Email line and address', fields: ['text', 'cta'] },
+	{ key: 'background', label: 'Blurred background image', fields: ['image'] }
 ];
 
+const INSTRUCTIONS = [
+	"Please provide clear reference images or a detailed description of the character you'd like me to illustrate!",
+	'Let me know if you have a specific pose, facial expression or overall mood in mind. Feel free to include example images of said things.',
+	"If you decide to add a complex background, please describe the setting or environment you'd like. Include any visual references or specific elements you'd like to be added.",
+	"Don't worry if you don't have everything figured out! I'm happy to discuss your ideas and help with working out the details <3"
+].join('\n\n');
+
 export const HOME_DEFAULTS: Record<string, SlotContent> = {
-	hero: {
-		title: 'Art Commissions',
-		text: 'Bring your characters to life with high-quality, custom illustrations.',
-		cta: 'Commission Me',
-		image: '/city_streets.webp'
+	hero: { image: '/saj/comm-sheet.png' },
+	info: { title: 'Commission info' },
+	instructions: { title: 'Instructions', text: INSTRUCTIONS },
+	info_left: { image: '/saj/info-left.png' },
+	info_right: { image: '/saj/info-right.png' },
+	order: { title: 'Ready to order?' },
+	order_kofi: { text: 'Request a piece directly on my Ko-fi', cta: siteConfig.socials.kofi },
+	order_instagram: {
+		text: 'contact me through Instagram DM',
+		cta: siteConfig.socials.instagram
 	},
-	offer: {
-		title: 'What I Offer',
-		text: "Custom character illustrations tailored to your vision — explore my style, browse the commission sheet, and reach out whenever you're ready."
-	},
-	offer_card_1: {
-		title: 'Original Characters',
-		text: 'Bring your OC to life exactly as you imagined'
-	},
-	offer_card_2: {
-		title: 'Client-First Process',
-		text: 'Revisions included, updates at every step'
-	},
-	offer_card_3: {
-		title: 'Clear Pricing',
-		text: 'No surprises — see exactly what you get'
-	},
-	style: {
-		title: 'My Style',
-		text: "I specialize in character design and illustration, focusing on expressive poses and vibrant colors. Whether you need a reference sheet, a full illustration, or a simple sketch, I'm here to help you visualize your ideas.",
-		image: '/comm_ref.png'
-	},
-	style_bullet_1: { text: 'Expressive poses & dynamic compositions' },
-	style_bullet_2: { text: 'Vibrant colors & polished rendering' },
-	style_bullet_3: { text: 'Sketches, busts, full-body & ref sheets' },
-	sheet: {
-		title: 'Commission Sheet',
-		text: "Take a look at everything I currently offer — from quick sketches to fully rendered illustrations. Each tier is clearly priced so you know exactly what you're getting before we even start.",
-		cta: 'See Current Commissions →',
-		image: '/comm_sheet.gif'
-	},
-	sheet_badges: {
-		text: '✏️ Sketch\n🎨 Full Color\n👤 Bust / Half-body\n🖼️ Full Body\n✨ Extras & Add-ons'
-	},
-	terms: {
-		title: 'Process & Terms',
-		text: 'I work closely with each client from first message to final delivery. Payment is taken upfront, revisions are included, and I keep you in the loop at every stage. Please review my full terms before reaching out.',
-		cta: 'Get in Touch',
-		image: '/additional_info.webp'
-	}
+	order_email: { text: 'Business inquiries:', cta: 'saj737.pixel@gmail.com' },
+	background: { image: '/saj/background.png' }
 };
 
 export function mergeHomeContent(records: RecordModel[]): Record<string, SlotContent> {
@@ -125,10 +90,12 @@ export function mergeHomeContent(records: RecordModel[]): Record<string, SlotCon
 	return content;
 }
 
-export function splitBadges(text: string): string[] {
+// A blank line starts a new paragraph; single line breaks stay inside one.
+export function splitParagraphs(text: string): string[] {
 	return text
-		.split('\n')
-		.map((line) => line.trim())
+		.replace(/\r\n/g, '\n')
+		.split(/\n\s*\n/)
+		.map((paragraph) => paragraph.trim())
 		.filter(Boolean);
 }
 

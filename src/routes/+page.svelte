@@ -1,198 +1,215 @@
 <script lang="ts">
-	import { Sparkles, Brush, Layers, Heart, Zap, ImagePlay } from '@lucide/svelte';
-	import { mergeHomeContent, splitBadges } from '$lib/homeContent';
-	// Landing Page
+	import { Coffee, Instagram, Mail } from '@lucide/svelte';
+	import { mergeHomeContent, splitParagraphs } from '$lib/homeContent';
+	import PageBackground from '$lib/components/PageBackground.svelte';
+	import Lightbox from '$lib/components/Lightbox.svelte';
+
+	// Commission page: the site's landing page.
 	let { data } = $props();
-	let selectedImage: string | null = $state(null);
+	let lightboxSrc: string | null = $state(null);
 
 	const content = $derived(mergeHomeContent(data.records));
-	const badges = $derived(splitBadges(content.sheet_badges.text ?? ''));
-
-	const BADGE_VARIANTS = [
-		'variant-soft-primary',
-		'variant-soft-secondary',
-		'variant-soft-tertiary',
-		'variant-soft-success',
-		'variant-soft-warning'
-	];
+	const paragraphs = $derived(splitParagraphs(content.instructions.text ?? ''));
 </script>
 
-<!-- Hero Section -->
-<section class="relative h-screen w-full overflow-hidden">
-	<!-- Background Image -->
-	<div class="absolute top-0 left-0 w-full h-full overflow-hidden z-0">
-		<img
-			class="w-full h-full object-cover animate-ken-burns"
-			src={content.hero.image}
-			alt="Hero background"
-		/>
-	</div>
-
-	<!-- Overlay -->
-	<div
-		class="absolute top-0 left-0 w-full h-full bg-black/20 z-10 flex flex-col items-center justify-center text-center"
-	>
-		<div
-			class="bg-black/30 p-6 md:p-10 rounded-3xl backdrop-blur-sm max-w-5xl w-[90%] md:w-auto mx-auto mb-8"
-		>
-			<h1
-				class="h1 text-2xl md:text-6xl lg:text-8xl font-bold text-white mb-4 drop-shadow-xl leading-tight animate-slide-up animation-delay-200"
-			>
-				{content.hero.title}
-			</h1>
-			<p
-				class="text-xl md:text-2xl lg:text-3xl text-white/95 max-w-3xl mx-auto drop-shadow-lg font-medium animate-slide-up animation-delay-500"
-			>
-				{content.hero.text}
-			</p>
-		</div>
-		<a
-			href="/commissions"
-			class="btn preset-filled-primary-500 btn-lg text-lg px-8 py-4 shadow-xl hover:scale-105 transition-transform animate-slide-up animation-delay-800"
-		>
-			{content.hero.cta}
-		</a>
-	</div>
-</section>
-
-<!-- Info Section -->
-<section class="container mx-auto px-4 py-16">
-	<div class="mb-14">
-		<div class="flex items-center gap-3 mb-4">
-			<div class="w-1 h-10 rounded-full bg-gradient-to-b from-primary-500 to-secondary-500"></div>
-			<h2 class="h2 text-4xl font-bold">{content.offer.title}</h2>
-		</div>
-		<p class="text-lg opacity-70 leading-relaxed max-w-2xl mb-8">
-			{content.offer.text}
-		</p>
-		<div class="grid grid-cols-1 sm:grid-cols-3 gap-4">
-			<div class="card p-5 variant-glass-surface flex items-start gap-4">
-				<div class="w-10 h-10 rounded-full bg-primary-500/15 flex items-center justify-center shrink-0">
-					<ImagePlay class="w-5 h-5 text-primary-500" />
-				</div>
-				<div>
-					<p class="font-semibold mb-0.5">{content.offer_card_1.title}</p>
-					<p class="text-sm opacity-60">{content.offer_card_1.text}</p>
-				</div>
-			</div>
-			<div class="card p-5 variant-glass-surface flex items-start gap-4">
-				<div class="w-10 h-10 rounded-full bg-secondary-500/15 flex items-center justify-center shrink-0">
-					<Heart class="w-5 h-5 text-secondary-500" />
-				</div>
-				<div>
-					<p class="font-semibold mb-0.5">{content.offer_card_2.title}</p>
-					<p class="text-sm opacity-60">{content.offer_card_2.text}</p>
-				</div>
-			</div>
-			<div class="card p-5 variant-glass-surface flex items-start gap-4">
-				<div class="w-10 h-10 rounded-full bg-tertiary-500/15 flex items-center justify-center shrink-0">
-					<Zap class="w-5 h-5 text-tertiary-500" />
-				</div>
-				<div>
-					<p class="font-semibold mb-0.5">{content.offer_card_3.title}</p>
-					<p class="text-sm opacity-60">{content.offer_card_3.text}</p>
-				</div>
-			</div>
-		</div>
-	</div>
-	<div class="grid grid-cols-1 md:grid-cols-2 gap-8 items-center mb-16">
-		<div class="space-y-5">
-			<h2 class="h2 text-4xl font-bold">{content.style.title}</h2>
-			<p class="text-lg opacity-80 leading-relaxed">
-				{content.style.text}
-			</p>
-			<div class="flex flex-col gap-3 pt-1">
-				<div class="flex items-center gap-3">
-					<div class="w-9 h-9 rounded-full bg-primary-500/15 flex items-center justify-center shrink-0">
-						<Sparkles class="w-4 h-4 text-primary-500" />
-					</div>
-					<span class="text-base opacity-85">{content.style_bullet_1.text}</span>
-				</div>
-				<div class="flex items-center gap-3">
-					<div class="w-9 h-9 rounded-full bg-secondary-500/15 flex items-center justify-center shrink-0">
-						<Brush class="w-4 h-4 text-secondary-500" />
-					</div>
-					<span class="text-base opacity-85">{content.style_bullet_2.text}</span>
-				</div>
-				<div class="flex items-center gap-3">
-					<div class="w-9 h-9 rounded-full bg-tertiary-500/15 flex items-center justify-center shrink-0">
-						<Layers class="w-4 h-4 text-tertiary-500" />
-					</div>
-					<span class="text-base opacity-85">{content.style_bullet_3.text}</span>
-				</div>
-			</div>
-		</div>
-		<button
-			class="card p-2 variant-glass-surface shadow-2xl rotate-2 hover:rotate-0 transition-transform duration-500 cursor-zoom-in"
-			onclick={() => (selectedImage = content.style.image ?? null)}
-		>
-			<img
-				src={content.style.image}
-				alt="Commission Reference"
-				class="w-full h-auto rounded-container-token"
-			/>
-		</button>
-	</div>
-
-	<div class="grid grid-cols-1 md:grid-cols-2 gap-8 items-center">
-		<button
-			class="card p-2 variant-glass-surface shadow-2xl -rotate-2 hover:rotate-0 transition-transform duration-500 order-2 md:order-1 cursor-zoom-in"
-			onclick={() => (selectedImage = content.sheet.image ?? null)}
-		>
-			<img
-				src={content.sheet.image}
-				alt="Commission sheet"
-				class="w-full h-auto rounded-container-token"
-			/>
-		</button>
-		<div class="space-y-5 order-1 md:order-2">
-			<h2 class="h2 text-4xl font-bold">{content.sheet.title}</h2>
-			<p class="text-lg opacity-80 leading-relaxed">
-				{content.sheet.text}
-			</p>
-			<div class="flex flex-wrap gap-2 pt-1">
-				{#each badges as badge, i (badge + i)}
-					<span class="badge {BADGE_VARIANTS[i % BADGE_VARIANTS.length]}">{badge}</span>
-				{/each}
-			</div>
-			<a href="/commissions" class="btn preset-tonal-primary mt-2 w-fit">
-				{content.sheet.cta}
-			</a>
-		</div>
-	</div>
-
-	<div class="grid pt-2 grid-cols-1 md:grid-cols-2 gap-8 items-center">
-		<div class="space-y-4">
-			<h2 class="h2 text-4xl font-bold">{content.terms.title}</h2>
-			<p class="text-lg opacity-80 leading-relaxed">
-				{content.terms.text}
-			</p>
-			<a href="/contact" class="btn preset-tonal-secondary mt-4">{content.terms.cta}</a>
-		</div>
-		<button
-			class="card p-2 variant-glass-surface shadow-2xl rotate-2 hover:rotate-0 transition-transform duration-500 cursor-zoom-in"
-			onclick={() => (selectedImage = content.terms.image ?? null)}
-		>
-			<img
-				src={content.terms.image}
-				alt="Process and terms info"
-				class="w-full h-auto rounded-container-token"
-			/>
-		</button>
-	</div>
-</section>
-
-<!-- Lightbox Modal -->
-{#if selectedImage}
+<section class="hero">
+	<PageBackground variant="band" src={content.background.image} />
 	<button
-		class="fixed inset-0 z-50 bg-black/90 flex items-center justify-center p-4 cursor-zoom-out"
-		onclick={() => (selectedImage = null)}
-		aria-label="Close lightbox"
+		class="hero-button"
+		onclick={() => (lightboxSrc = content.hero.image ?? null)}
+		aria-label="View the commission sheet full size"
 	>
-		<img
-			src={selectedImage}
-			alt="Full screen view"
-			class="max-w-full max-h-full object-contain rounded-lg shadow-2xl"
-		/>
+		<img src={content.hero.image} alt="Commission sheet with prices, add-ons and payment methods" />
 	</button>
-{/if}
+</section>
+
+<section class="info">
+	<img class="info-image info-left" src={content.info_left.image} alt="" />
+	<div class="info-text">
+		<h1>{content.info.title}</h1>
+		<h2>{content.instructions.title}</h2>
+		{#each paragraphs as paragraph, i (i)}
+			<p>{paragraph}</p>
+		{/each}
+	</div>
+	<img class="info-image info-right" src={content.info_right.image} alt="" />
+</section>
+
+<section id="order" class="order">
+	<div class="order-body">
+		<h2>{content.order.title}</h2>
+
+		<p>{content.order_kofi.text}</p>
+		<a
+			class="order-icon"
+			href={content.order_kofi.cta}
+			target="_blank"
+			rel="noopener noreferrer"
+			aria-label="Ko-fi"
+		>
+			<Coffee size={52} strokeWidth={1.5} />
+		</a>
+
+		<p class="order-or">Or</p>
+
+		<p>{content.order_instagram.text}</p>
+		<a
+			class="order-icon"
+			href={content.order_instagram.cta}
+			target="_blank"
+			rel="noopener noreferrer"
+			aria-label="Instagram"
+		>
+			<Instagram size={52} strokeWidth={1.5} />
+		</a>
+
+		<p class="order-email">
+			<Mail size={26} strokeWidth={1.5} />
+			<span>
+				{content.order_email.text}
+				<a href="mailto:{content.order_email.cta}">{content.order_email.cta}</a>
+			</span>
+		</p>
+	</div>
+	<!-- The artist's fork-and-knife artwork goes here as static/saj/cutlery.png
+	     once it is supplied. -->
+</section>
+
+<Lightbox
+	src={lightboxSrc}
+	alt="Commission sheet, full size"
+	onclose={() => (lightboxSrc = null)}
+/>
+
+<style>
+	.hero {
+		position: relative;
+		padding: clamp(1rem, 4vw, 2.75rem) clamp(0.75rem, 4vw, 3rem) clamp(1.5rem, 5vw, 3.5rem);
+	}
+
+	.hero-button {
+		position: relative;
+		z-index: 1;
+		display: block;
+		width: 100%;
+		max-width: 1100px;
+		margin: 0 auto;
+		cursor: zoom-in;
+		box-shadow: 0 12px 40px rgb(35 22 14 / 0.35);
+	}
+
+	.hero-button img {
+		display: block;
+		width: 100%;
+		height: auto;
+	}
+
+	.info {
+		display: grid;
+		grid-template-columns: 1fr;
+		gap: 2rem;
+		align-items: center;
+		justify-items: center;
+		max-width: 1250px;
+		margin: 0 auto;
+		padding: 1.5rem 1.25rem 3rem;
+	}
+
+	.info-image {
+		width: 100%;
+		max-width: 320px;
+		height: auto;
+		box-shadow: 0 10px 30px rgb(35 22 14 / 0.25);
+	}
+
+	.info-text {
+		max-width: 34rem;
+	}
+
+	.info-text h1 {
+		font-size: clamp(2rem, 4.5vw, 3rem);
+		line-height: 1.15;
+		text-align: center;
+	}
+
+	.info-text h2 {
+		margin: 0.4rem 0 1.25rem;
+		font-size: clamp(1.6rem, 3.5vw, 2.25rem);
+		color: var(--saj-red);
+		text-align: center;
+	}
+
+	.info-text p {
+		white-space: pre-line;
+		line-height: 1.55;
+	}
+
+	.info-text p + p {
+		margin-top: 1rem;
+	}
+
+	@media (min-width: 900px) {
+		.info {
+			grid-template-columns: minmax(0, 1fr) minmax(0, 1.6fr) minmax(0, 1fr);
+			gap: 2.5rem;
+			padding-top: 2rem;
+		}
+	}
+
+	.order {
+		/* Keeps the heading clear of the sticky header when Contact jumps here. */
+		scroll-margin-top: 5.5rem;
+		padding: 1rem 1.25rem 4rem;
+		text-align: center;
+	}
+
+	.order-body {
+		display: flex;
+		flex-direction: column;
+		align-items: center;
+		gap: 0.6rem;
+		font-size: clamp(1.1rem, 2.5vw, 1.3rem);
+		text-wrap: balance;
+	}
+
+	.order h2 {
+		margin-bottom: 1rem;
+		font-size: clamp(1.9rem, 4vw, 2.6rem);
+	}
+
+	.order-icon {
+		color: var(--saj-red);
+		transition: transform 150ms;
+	}
+
+	.order-icon:hover {
+		transform: scale(1.12);
+	}
+
+	.order-or {
+		margin-top: 0.5rem;
+	}
+
+	.order-email {
+		display: flex;
+		align-items: center;
+		justify-content: center;
+		gap: 0.75rem;
+		margin-top: 1.25rem;
+		font-size: 1.15rem;
+		overflow-wrap: anywhere;
+	}
+
+	.order-email a {
+		color: inherit;
+		text-decoration: underline;
+		text-decoration-color: var(--saj-red);
+		text-underline-offset: 3px;
+	}
+
+	@media (prefers-reduced-motion: reduce) {
+		.order-icon {
+			transition: none;
+		}
+	}
+</style>
