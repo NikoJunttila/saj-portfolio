@@ -1,16 +1,44 @@
+<script lang="ts" module>
+	import { pb } from '$lib/pocketbase';
+	import { HOME_COLLECTION, HOME_DEFAULTS } from '$lib/homeContent';
+
+	const DEFAULT_SRC = HOME_DEFAULTS.background.image as string;
+
+	// The image uploaded in the admin, looked up once per visit and shared by
+	// every page that does not pass its own `src`.
+	let uploaded: Promise<string | null> | undefined;
+
+	function uploadedBackground() {
+		uploaded ??= pb
+			.collection(HOME_COLLECTION)
+			.getFirstListItem('slot = "background"', { requestKey: null })
+			.then((record) => (record.image ? pb.files.getURL(record, record.image) : null))
+			.catch(() => null);
+		return uploaded;
+	}
+</script>
+
 <script lang="ts">
 	// The artist's blurred red/green image. `band` fills its (relative) parent
 	// behind the hero; `fade` sits at the top of the page and drips away into
 	// the light body; `height` sets how far down it reaches.
 	let {
 		variant = 'fade',
-		src = '/saj/background.png',
+		src,
 		height = 'min(70vh, 720px)'
 	}: { variant?: 'band' | 'fade'; src?: string; height?: string } = $props();
+
+	let fetched: string | null = $state(null);
+	const image = $derived(src ?? fetched ?? DEFAULT_SRC);
+
+	$effect(() => {
+		if (src) return;
+		uploadedBackground().then((url) => (fetched = url));
+	});
 </script>
 
 <div class="bg bg-{variant}" style="--bg-height: {height}" aria-hidden="true">
-	<div class="bg-image" style="background-image: url('{src}')"></div>
+	<div class="bg-image" style="background-image: url('{image}')"></div>
 </div>
 
 <style>

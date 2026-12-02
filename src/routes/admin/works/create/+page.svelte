@@ -1,7 +1,7 @@
 <script lang="ts">
 	import { pb } from '$lib/pocketbase';
 	import { goto } from '$app/navigation';
-	import { CATEGORIES, type Category } from '$lib/portfolio';
+	import { CATEGORIES, isValidYear, type Category } from '$lib/portfolio';
 
 	let files: FileList | null = $state(null);
 	interface UploadItem {
@@ -59,6 +59,10 @@
 
 	async function uploadAll() {
 		if (items.length === 0) return;
+		if (!items.every((item) => isValidYear(item.year))) {
+			alert('Every item needs a year as a whole number, for example 2026.');
+			return;
+		}
 		isUploading = true;
 
 		try {

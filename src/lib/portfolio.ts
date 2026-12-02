@@ -37,17 +37,26 @@ function isCategory(value: unknown): value is Category {
 	return CATEGORIES.some((c) => c.key === value);
 }
 
-function isYear(value: unknown): value is number {
+// A usable year: a positive whole number. Rejects the null a cleared number
+// input produces and the 0 PocketBase stores for an empty number field.
+export function isValidYear(value: unknown): value is number {
 	return typeof value === 'number' && Number.isInteger(value) && value > 0;
 }
 
-// The dropdown's contents: only categories and years that have tagged works,
-// newest year first. Empty when nothing is tagged yet.
+function isTagged(row: TagRow): boolean {
+	return isCategory(row.category) && isValidYear(row.year);
+}
+
+// The dropdown's contents: only categories and years that have works, newest
+// year first. Empty until every work is tagged: filtering while some are
+// untagged would hide those works from every view.
 export function buildMenu(rows: TagRow[]): MenuSection[] {
+	if (!rows.every(isTagged)) return [];
+
 	return CATEGORIES.map(({ key, label }) => {
 		const years = new Set<number>();
 		for (const row of rows) {
-			if (row.category === key && isYear(row.year)) years.add(row.year);
+			if (row.category === key && isValidYear(row.year)) years.add(row.year);
 		}
 		return { category: key, label, years: [...years].sort((a, b) => b - a) };
 	}).filter((section) => section.years.length > 0);
@@ -123,21 +132,29 @@ export function groupWorks<T extends { id: string; group_id?: string }>(
 export function fallbackTags(row: TagRow): { category: Category; year: number } {
 	return {
 		category: isCategory(row.category) ? row.category : 'illustrations',
-		year: isYear(row.year) ? row.year : new Date(row.created.replace(' ', 'T')).getUTCFullYear()
+		year: isValidYear(row.year)
+			? row.year
+			: new Date(row.created.replace(' ', 'T')).getUTCFullYear()
 	};
 }
 
 // The updates needed so every work has a category and year, and every group
-// shares one pair (taken from its earliest upload). Only rows that change.
+// shares one pair. A group takes the tags of its earliest already-tagged
+// member, so tags set by hand are never overwritten by a fallback; a group
+// with no tagged member uses its earliest upload. Only rows that change.
 export function planTagging(rows: TagRow[]): { id: string; category: Category; year: number }[] {
 	const groupTags = new Map<string, { category: Category; year: number }>();
-	const earliest = new Map<string, TagRow>();
+	const source = new Map<string, TagRow>();
 	for (const row of rows) {
 		if (!row.group_id) continue;
-		const current = earliest.get(row.group_id);
-		if (!current || row.created < current.created) earliest.set(row.group_id, row);
+		const current = source.get(row.group_id);
+		const better =
+			!current ||
+			(isTagged(row) && !isTagged(current)) ||
+			(isTagged(row) === isTagged(current) && row.created < current.created);
+		if (better) source.set(row.group_id, row);
 	}
-	for (const [groupId, row] of earliest) groupTags.set(groupId, fallbackTags(row));
+	for (const [groupId, row] of source) groupTags.set(groupId, fallbackTags(row));
 
 	const updates = [];
 	for (const row of rows) {

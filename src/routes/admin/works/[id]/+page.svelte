@@ -3,7 +3,7 @@
 	import { goto } from '$app/navigation';
 	import { pb } from '$lib/pocketbase';
 	import type { RecordModel } from 'pocketbase';
-	import { CATEGORIES, fallbackTags, type Category } from '$lib/portfolio';
+	import { CATEGORIES, fallbackTags, isValidYear, type Category } from '$lib/portfolio';
 
 	let work: RecordModel | null = $state(null);
 	let title = $state('');
@@ -60,6 +60,10 @@
 
 	async function save() {
 		if (!work) return;
+		if (!isValidYear(year)) {
+			alert('Year must be a whole number, for example 2026.');
+			return;
+		}
 		isSaving = true;
 
 		try {

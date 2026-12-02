@@ -80,7 +80,11 @@
 			currentPage = pageNumber;
 		} catch (err) {
 			if (mine !== generation) return;
-			if (activeFilter) {
+			if (pageNumber > 1) {
+				// Keep what is already shown; just stop asking for more.
+				console.error('Error fetching more works:', err);
+				hasMore = false;
+			} else if (activeFilter) {
 				// The filtered query was rejected: drop the menu, which reloads
 				// the grid unfiltered.
 				menu = [];
@@ -135,13 +139,21 @@
 	function openLightbox(group: WorkGroup<RecordModel>) {
 		selectedGroup = group;
 		selectedImageIndex = 0;
-		document.body.style.overflow = 'hidden';
 	}
+
+	// Lock page scroll while the lightbox is open; the cleanup also runs when
+	// leaving the page with it open (browser Back).
+	$effect(() => {
+		if (!selectedGroup) return;
+		document.body.style.overflow = 'hidden';
+		return () => {
+			document.body.style.overflow = '';
+		};
+	});
 
 	function closeLightbox() {
 		selectedGroup = null;
 		selectedImageIndex = 0;
-		document.body.style.overflow = '';
 	}
 
 	function nextImage() {

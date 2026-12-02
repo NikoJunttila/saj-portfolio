@@ -3,6 +3,7 @@ import {
 	buildMenu,
 	fallbackTags,
 	groupWorks,
+	isValidYear,
 	parseSelection,
 	planTagging,
 	selectionFilter,
@@ -17,20 +18,39 @@ const r = (
 	created = '2025-11-27 18:53:27.920Z'
 ) => ({ id, category, year, group_id, created });
 
-test('buildMenu: newest year first, untagged ignored, empty sections omitted', () => {
+test('buildMenu: newest year first, empty sections omitted', () => {
 	const menu = buildMenu([
 		r('a', 'illustrations', 2026),
 		r('b', 'illustrations', 2027),
-		r('c', 'illustrations', 2026),
-		r('d'),
-		r('e', 'mecha', 2026),
-		r('f', 'game_assets', 0)
+		r('c', 'illustrations', 2026)
 	]);
 	expect(menu).toEqual([
 		{ category: 'illustrations', label: 'Illustrations', years: [2027, 2026] }
 	]);
 	expect(buildMenu([])).toEqual([]);
+});
+
+test('buildMenu: no menu while any work is untagged, so nothing gets hidden', () => {
 	expect(buildMenu([r('d')])).toEqual([]);
+	expect(buildMenu([r('a', 'illustrations', 2026), r('d')])).toEqual([]);
+	expect(buildMenu([r('a', 'illustrations', 2026), r('e', 'mecha', 2026)])).toEqual([]);
+	expect(buildMenu([r('a', 'illustrations', 2026), r('f', 'game_assets', 0)])).toEqual([]);
+});
+
+test('isValidYear accepts only positive whole numbers', () => {
+	expect(isValidYear(2026)).toBe(true);
+	expect(isValidYear(null)).toBe(false);
+	expect(isValidYear(0)).toBe(false);
+	expect(isValidYear(2026.5)).toBe(false);
+	expect(isValidYear('2026')).toBe(false);
+});
+
+test('planTagging keeps a hand-tagged group member over an untagged earlier one', () => {
+	const plan = planTagging([
+		r('early', undefined, undefined, 'g1', '2025-01-01 00:00:00.000Z'),
+		r('tagged', 'game_assets', 2026, 'g1', '2025-06-01 00:00:00.000Z')
+	]);
+	expect(plan).toEqual([{ id: 'early', category: 'game_assets', year: 2026 }]);
 });
 
 const menu = [
