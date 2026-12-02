@@ -1,130 +1,138 @@
 <script lang="ts">
-	import { pb } from '$lib/pocketbase';
+	import { untrack } from 'svelte';
+	import { fade } from 'svelte/transition';
+	import { goto } from '$app/navigation';
+	import { page } from '$app/state';
 	import type { RecordModel } from 'pocketbase';
-	import { fade, scale, fly } from 'svelte/transition';
 	import { X, ChevronLeft, ChevronRight, LoaderCircle, Layers } from '@lucide/svelte';
+	import { pb } from '$lib/pocketbase';
+	import PageBackground from '$lib/components/PageBackground.svelte';
+	import {
+		buildMenu,
+		groupWorks,
+		parseSelection,
+		selectionFilter,
+		selectionQuery,
+		type MenuSection,
+		type Selection,
+		type TagRow,
+		type WorkGroup
+	} from '$lib/portfolio';
 
-	let works: RecordModel[] = $state([]);
-	let selectedGroup: { id: string; items: RecordModel[] } | null = $state(null);
-	let selectedImageIndex = $state(0);
+	const PER_PAGE = 20;
+	const DESKTOP = '(min-width: 1024px)';
 
-	let groupedWorks = $derived.by(() => {
-		const groups: { id: string; items: RecordModel[] }[] = [];
-		const groupMap = new Map<string, { id: string; items: RecordModel[] }>();
+	// --- Filter menu -------------------------------------------------------
+	// Built from the works' own tags. It stays empty until works are tagged
+	// (or if the category/year fields do not exist yet); then the page simply
+	// shows everything and hides the dropdown.
+	let menu: MenuSection[] = $state([]);
+	let menuReady = $state(false);
+	let menuOpen = $state(false);
 
-		for (const work of works) {
-			if (work.group_id) {
-				if (groupMap.has(work.group_id)) {
-					groupMap.get(work.group_id)!.items.push(work);
-				} else {
-					const group = { id: work.group_id, items: [work] };
-					groupMap.set(work.group_id, group);
-					groups.push(group);
-				}
-			} else {
-				groups.push({ id: work.id, items: [work] });
-			}
-		}
-		return groups;
+	const selection = $derived(menuReady ? parseSelection(page.url.searchParams, menu) : null);
+	const filter = $derived(selection ? selectionFilter(selection) : '');
+
+	$effect(() => {
+		menuOpen = window.matchMedia(DESKTOP).matches;
+		pb.collection('works')
+			.getFullList<TagRow>({ fields: 'id,category,year,group_id,created', requestKey: null })
+			.then((rows) => (menu = buildMenu(rows)))
+			.catch(() => (menu = []))
+			.finally(() => (menuReady = true));
 	});
 
-	// Pagination state
-	let currentPage = $state(1);
-	let totalPages = $state(1);
-	let totalItems = $state(0);
-	let isLoading = $state(false);
+	function isSelected(category: string, year: number | null) {
+		return selection?.category === category && selection.year === year;
+	}
+
+	function choose(sel: Selection) {
+		// The box stays open beside the grid on wide screens; on narrow ones it
+		// covers the grid, so it closes once a choice is made.
+		if (!window.matchMedia(DESKTOP).matches) menuOpen = false;
+		goto(`/portfolio?${selectionQuery(sel)}`, { noScroll: true, keepFocus: true });
+	}
+
+	// --- Works -------------------------------------------------------------
+	let works: RecordModel[] = $state([]);
+	let currentPage = $state(0);
 	let hasMore = $state(true);
-	const perPage = 20;
+	let isLoading = $state(false);
+	let loadFailed = $state(false);
+	// Bumped whenever the filter changes, so a slow response for the previous
+	// filter cannot land in the new grid.
+	let generation = 0;
 
-	// Intersection observer for infinite scroll
-	let loadMoreTrigger: HTMLElement | undefined = $state();
+	const groupedWorks = $derived(groupWorks(works));
 
-	async function loadWorks(page: number) {
-		if (isLoading || !hasMore) return;
-
+	async function loadPage(pageNumber: number, activeFilter: string) {
+		const mine = generation;
 		isLoading = true;
 		try {
-			const result = await pb.collection('works').getList(page, perPage, {
-				sort: '-created'
+			const result = await pb.collection('works').getList(pageNumber, PER_PAGE, {
+				sort: '-created',
+				requestKey: null,
+				...(activeFilter ? { filter: activeFilter } : {})
 			});
-
-			if (page === 1) {
-				works = result.items;
-			} else {
-				works = [...works, ...result.items];
-			}
-
-			totalPages = result.totalPages;
-			totalItems = result.totalItems;
-			hasMore = page < result.totalPages;
-			currentPage = page;
-
-			// Debug logging
-			console.log(
-				'Loaded page:',
-				page,
-				'Total pages:',
-				result.totalPages,
-				'Has more:',
-				page < result.totalPages,
-				'Items loaded:',
-				works.length,
-				'Total items:',
-				result.totalItems
-			);
+			if (mine !== generation) return;
+			works = pageNumber === 1 ? result.items : [...works, ...result.items];
+			hasMore = pageNumber < result.totalPages;
+			currentPage = pageNumber;
 		} catch (err) {
-			console.error('Error fetching works:', err);
+			if (mine !== generation) return;
+			if (activeFilter) {
+				// The filtered query was rejected: drop the menu, which reloads
+				// the grid unfiltered.
+				menu = [];
+			} else {
+				console.error('Error fetching works:', err);
+				hasMore = false;
+				loadFailed = true;
+			}
 		} finally {
-			isLoading = false;
+			if (mine === generation) isLoading = false;
 		}
 	}
 
-	// Initial load - only run once
-	let hasLoaded = $state(false);
+	// (Re)load from page 1 once the menu is known and whenever the filter changes.
 	$effect(() => {
-		if (!hasLoaded) {
-			hasLoaded = true;
-			loadWorks(1);
-		}
+		if (!menuReady) return;
+		const activeFilter = filter;
+		untrack(() => {
+			generation++;
+			works = [];
+			currentPage = 0;
+			hasMore = true;
+			loadFailed = false;
+			loadPage(1, activeFilter);
+		});
 	});
 
-	// Intersection observer for infinite scroll
-	$effect(() => {
-		if (!loadMoreTrigger || !hasMore) return;
+	// Infinite scroll. Re-armed after every page so a grid shorter than the
+	// screen keeps loading until it fills or runs out.
+	let loadMoreTrigger: HTMLElement | undefined = $state();
 
-		console.log('Setting up intersection observer. hasMore:', hasMore);
+	$effect(() => {
+		if (!loadMoreTrigger || !hasMore || currentPage === 0) return;
+		void works.length;
 
 		const observer = new IntersectionObserver(
 			(entries) => {
-				const isIntersecting = entries[0].isIntersecting;
-				console.log(
-					'Intersection changed:',
-					isIntersecting,
-					'hasMore:',
-					hasMore,
-					'isLoading:',
-					isLoading
-				);
-
-				// Check conditions at the time of intersection
-				// isLoading is read here but doesn't create a reactive dependency
-				if (isIntersecting && !isLoading && hasMore) {
-					console.log('Loading next page:', currentPage + 1);
-					loadWorks(currentPage + 1);
+				if (entries[0].isIntersecting && !isLoading && hasMore) {
+					loadPage(currentPage + 1, filter);
 				}
 			},
 			{ threshold: 0.1 }
 		);
-
 		observer.observe(loadMoreTrigger);
-
-		return () => {
-			console.log('Cleaning up intersection observer');
-			observer.disconnect();
-		};
+		return () => observer.disconnect();
 	});
 
-	function openLightbox(group: { id: string; items: RecordModel[] }) {
+	// --- Lightbox ----------------------------------------------------------
+	let selectedGroup: WorkGroup<RecordModel> | null = $state(null);
+	let selectedImageIndex = $state(0);
+
+	function openLightbox(group: WorkGroup<RecordModel>) {
 		selectedGroup = group;
 		selectedImageIndex = 0;
 		document.body.style.overflow = 'hidden';
@@ -143,242 +151,180 @@
 	}
 
 	function prevImage() {
-		if (selectedImageIndex > 0) {
-			selectedImageIndex--;
-		}
+		if (selectedImageIndex > 0) selectedImageIndex--;
 	}
 
-	// Swipe handling
+	const MIN_SWIPE = 50;
 	let touchStartX = 0;
-	let touchEndX = 0;
-	const minSwipeDistance = 50;
 
 	function handleTouchStart(e: TouchEvent) {
 		touchStartX = e.changedTouches[0].screenX;
-		console.log('Touch start:', touchStartX);
 	}
 
 	function handleTouchEnd(e: TouchEvent) {
-		touchEndX = e.changedTouches[0].screenX;
-		console.log('Touch end:', touchEndX);
-		handleSwipe();
+		const distance = e.changedTouches[0].screenX - touchStartX;
+		if (Math.abs(distance) < MIN_SWIPE) return;
+		if (distance > 0) prevImage();
+		else nextImage();
 	}
 
-	function handleSwipe() {
-		const distance = touchEndX - touchStartX;
-		console.log('Swipe distance:', distance);
-		if (Math.abs(distance) < minSwipeDistance) return;
-
-		if (distance > 0) {
-			// Swiped Right -> Prev
-			console.log('Swiped Right -> Prev');
-			prevImage();
-		} else {
-			// Swiped Left -> Next
-			console.log('Swiped Left -> Next');
-			nextImage();
-		}
-	}
-</script>
-
-<svelte:window
-	onkeydown={(e) => {
+	function handleKeydown(e: KeyboardEvent) {
 		if (selectedGroup) {
 			if (e.key === 'Escape') closeLightbox();
 			if (e.key === 'ArrowRight') nextImage();
 			if (e.key === 'ArrowLeft') prevImage();
+		} else if (e.key === 'Escape' && !window.matchMedia(DESKTOP).matches) {
+			menuOpen = false;
 		}
-	}}
-/>
+	}
+</script>
 
-<div class="container mx-auto p-4">
-	<div class="text-center mb-12">
-		<h1 class="h1 mb-4">Gallery</h1>
-		<p class="text-lg opacity-80 max-w-2xl mx-auto">
-			Explore my collection of artwork and creative projects
-		</p>
-		{#if totalItems > 0}
-			<p class="text-sm opacity-60 mt-2">
-				Showing {works.length} of {totalItems} works
-			</p>
-		{/if}
-	</div>
+<svelte:window onkeydown={handleKeydown} />
 
-	{#if works.length === 0 && !isLoading}
-		<p class="text-center opacity-50">No works found.</p>
-	{:else}
-		<!-- Masonry-style grid -->
-		<div class="columns-1 sm:columns-2 md:columns-3 lg:columns-4 gap-4 space-y-4">
-			{#each groupedWorks as group (group.id)}
-				{@const work = group.items[0]}
-				<button
-					class="card p-0 overflow-visible hover:scale-[1.02] hover:shadow-xl transition-all duration-300 cursor-pointer w-full break-inside-avoid group relative mb-4"
-					onclick={() => openLightbox(group)}
-					onkeydown={(e) => e.key === 'Enter' && openLightbox(group)}
-				>
-					{#if work.image}
-						<div class="relative overflow-hidden">
+<PageBackground variant="fade" />
+
+<div class="portfolio" class:with-menu={menu.length > 0 && menuOpen}>
+	{#if menu.length > 0}
+		<div class="filter">
+			<button
+				class="filter-toggle"
+				onclick={() => (menuOpen = !menuOpen)}
+				aria-label="Filter works"
+				aria-expanded={menuOpen}
+				aria-controls="portfolio-filter"
+			>
+				<span></span><span></span><span></span>
+			</button>
+
+			{#if menuOpen}
+				<nav id="portfolio-filter" class="filter-box" aria-label="Portfolio categories">
+					{#each menu as section (section.category)}
+						<button
+							class="filter-category"
+							aria-current={isSelected(section.category, null) ? 'true' : undefined}
+							onclick={() => choose({ category: section.category, year: null })}
+						>
+							{section.label}
+						</button>
+						<ul>
+							{#each section.years as year (year)}
+								<li>
+									<button
+										class="filter-year"
+										aria-current={isSelected(section.category, year) ? 'true' : undefined}
+										onclick={() => choose({ category: section.category, year })}
+									>
+										{year}
+									</button>
+								</li>
+							{/each}
+						</ul>
+					{/each}
+				</nav>
+			{/if}
+		</div>
+	{/if}
+
+	<div class="works">
+		{#if loadFailed}
+			<p class="status">The portfolio could not be loaded. Please try again in a moment.</p>
+		{:else if works.length === 0 && !isLoading && currentPage > 0}
+			<p class="status">No works yet.</p>
+		{:else}
+			<div class="masonry">
+				{#each groupedWorks as group (group.id)}
+					{@const work = group.items[0]}
+					<button class="tile" onclick={() => openLightbox(group)}>
+						{#if work.image}
 							<img
 								src={pb.files.getURL(work, work.image, { thumb: '600x600' })}
-								alt={work.title || 'Work Image'}
-								class="w-full h-auto object-cover group-hover:scale-105 transition-transform duration-300"
+								alt={work.title || 'Artwork'}
+								loading="lazy"
 							/>
-							<!-- Overlay on hover -->
-							<div
-								class="absolute inset-0 bg-gradient-to-t from-black/80 via-black/20 to-transparent opacity-0 group-hover:opacity-100 transition-opacity duration-300 flex items-end p-4"
-							>
-								<div class="text-left">
-									{#if work.title}
-										<h3 class="text-white font-bold text-lg">{work.title}</h3>
-									{/if}
-								</div>
-							</div>
-							{#if group.items.length > 1}
-								<div class="absolute top-2 right-2 z-10 bg-black/50 rounded-lg">
-									<span
-										class="badge variant-filled-surface shadow-lg flex gap-2 items-center font-bold text-3xl"
-									>
-										<Layers class="w-12 h-12" />
-										{group.items.length}
-									</span>
-								</div>
-								<!-- Stack effect layers -->
-								<div
-									class="absolute inset-0 bg-surface-200 dark:bg-surface-700 -z-10 translate-x-1 translate-y-1 rounded-container-token shadow-sm border border-surface-500/10"
-								></div>
-								<div
-									class="absolute inset-0 bg-surface-300 dark:bg-surface-600 -z-20 translate-x-2 translate-y-2 rounded-container-token shadow-sm border border-surface-500/10"
-								></div>
-							{/if}
-						</div>
-					{:else}
-						<div class="w-full aspect-square bg-surface-500/20 flex items-center justify-center">
-							<span class="opacity-50">No Image</span>
-						</div>
-					{/if}
-				</button>
-			{/each}
-		</div>
+						{:else}
+							<span class="tile-empty">No image</span>
+						{/if}
+						{#if work.title}
+							<span class="tile-title">{work.title}</span>
+						{/if}
+						{#if group.items.length > 1}
+							<span class="tile-count" aria-label="{group.items.length} images">
+								<Layers size={16} />
+								{group.items.length}
+							</span>
+						{/if}
+					</button>
+				{/each}
+			</div>
 
-		<!-- Loading indicator and infinite scroll trigger -->
-		{#if hasMore}
-			<div bind:this={loadMoreTrigger} class="flex justify-center items-center py-12">
-				{#if isLoading}
-					<div class="flex items-center gap-3 text-primary-500">
-						<LoaderCircle class="w-6 h-6 animate-spin" />
-						<span class="text-lg">Loading more works...</span>
-					</div>
-				{:else}
-					<div class="text-sm opacity-50">Scroll to load more...</div>
-				{/if}
-			</div>
-		{:else if works.length > 0}
-			<div class="text-center py-12 opacity-50">
-				<p>You've reached the end of the gallery</p>
-			</div>
+			{#if hasMore}
+				<div bind:this={loadMoreTrigger} class="status">
+					{#if isLoading}
+						<LoaderCircle class="animate-spin" size={22} />
+						<span>Loading…</span>
+					{/if}
+				</div>
+			{/if}
 		{/if}
-	{/if}
+	</div>
 </div>
 
 {#if selectedGroup}
 	{@const currentWork = selectedGroup.items[selectedImageIndex]}
-	<!-- Lightbox Container -->
 	<div
-		class="fixed inset-0 z-50 flex items-center justify-center p-4"
+		class="lightbox"
 		role="dialog"
 		aria-modal="true"
+		aria-label={currentWork.title || 'Artwork'}
 		ontouchstart={handleTouchStart}
 		ontouchend={handleTouchEnd}
+		transition:fade={{ duration: 150 }}
 	>
-		<!-- Backdrop -->
-		<div
-			class="absolute inset-0 bg-black/95 backdrop-blur-sm cursor-default"
-			transition:fade={{ duration: 200 }}
-			onclick={closeLightbox}
-			role="button"
-			tabindex="0"
-			aria-label="Close lightbox"
-			onkeydown={(e) => e.key === 'Enter' && closeLightbox()}
-		></div>
+		<button class="lightbox-backdrop" onclick={closeLightbox} aria-label="Close"></button>
 
-		<!-- Navigation Buttons -->
+		<button class="lightbox-control lightbox-close" onclick={closeLightbox} aria-label="Close">
+			<X size={26} />
+		</button>
+
 		{#if selectedImageIndex > 0}
 			<button
-				class="absolute left-4 top-1/2 -translate-y-1/2 z-20 btn-icon btn-icon-lg variant-filled-surface hover:scale-110 transition-transform"
+				class="lightbox-control lightbox-prev"
 				onclick={prevImage}
-				transition:fly={{ x: -20, duration: 200 }}
+				aria-label="Previous image"
 			>
-				<ChevronLeft class="w-6 h-6" />
+				<ChevronLeft size={28} />
 			</button>
 		{/if}
-
 		{#if selectedImageIndex < selectedGroup.items.length - 1}
-			<button
-				class="absolute right-4 top-1/2 -translate-y-1/2 z-20 btn-icon btn-icon-lg variant-filled-surface hover:scale-110 transition-transform"
-				onclick={nextImage}
-				transition:fly={{ x: 20, duration: 200 }}
-			>
-				<ChevronRight class="w-6 h-6" />
+			<button class="lightbox-control lightbox-next" onclick={nextImage} aria-label="Next image">
+				<ChevronRight size={28} />
 			</button>
 		{/if}
 
-		<!-- Content -->
-		<div
-			class="relative max-w-6xl w-full max-h-[90vh] flex flex-col gap-4 z-10"
-			transition:scale={{ duration: 200, start: 0.95 }}
-		>
-			<!-- Close Button -->
-			<button
-				class="absolute -top-12 right-0 btn-icon btn-icon-lg variant-filled-surface hover:scale-110 transition-transform z-20"
-				onclick={closeLightbox}
-			>
-				<X class="w-6 h-6" />
-			</button>
+		<div class="lightbox-content">
+			{#if currentWork.image}
+				{#key currentWork.id}
+					<img
+						src={pb.files.getURL(currentWork, currentWork.image)}
+						alt={currentWork.title || 'Artwork'}
+						in:fade={{ duration: 150 }}
+					/>
+				{/key}
+			{/if}
 
-			<!-- Image Container -->
-			<div
-				class="flex-1 flex items-center justify-center bg-surface-900/50 backdrop-blur-md rounded-container-token overflow-hidden p-4"
-			>
-				{#if currentWork.image}
-					{#key currentWork.id}
-						<img
-							src={pb.files.getURL(currentWork, currentWork.image)}
-							alt={currentWork.title}
-							class="max-w-full max-h-[70vh] object-contain rounded-lg shadow-2xl"
-							transition:fade={{ duration: 200 }}
-						/>
-					{/key}
-				{:else}
-					<div class="p-10 opacity-50">No Image</div>
-				{/if}
-			</div>
-
-			<!-- Info Panel -->
 			{#if currentWork.title || currentWork.description || selectedGroup.items.length > 1}
-				<div
-					class="bg-surface-800/90 backdrop-blur-md rounded-container-token p-6 max-w-2xl mx-auto w-full"
-				>
+				<div class="lightbox-info">
 					{#if currentWork.title}
-						<h2 class="h2 font-bold mb-2">{currentWork.title}</h2>
+						<h2>{currentWork.title}</h2>
 					{/if}
 					{#if currentWork.description}
-						<p class="opacity-80 whitespace-pre-wrap">{currentWork.description}</p>
+						<p>{currentWork.description}</p>
 					{/if}
 					{#if selectedGroup.items.length > 1}
-						<div class="mt-4 flex items-center justify-between text-sm opacity-60">
-							<span>
-								Image {selectedImageIndex + 1} of {selectedGroup.items.length}
-							</span>
-							<!-- Mini thumbnails could go here -->
-							<div class="flex gap-1">
-								{#each selectedGroup.items as _, i}
-									<div
-										class="w-2 h-2 rounded-full transition-colors {i === selectedImageIndex
-											? 'bg-primary-500'
-											: 'bg-surface-500'}"
-									></div>
-								{/each}
-							</div>
+						<div class="lightbox-dots" aria-hidden="true">
+							{#each selectedGroup.items as item, i (item.id)}
+								<span class:current={i === selectedImageIndex}></span>
+							{/each}
 						</div>
 					{/if}
 				</div>
@@ -386,3 +332,302 @@
 		</div>
 	</div>
 {/if}
+
+<style>
+	.portfolio {
+		position: relative;
+		z-index: 1;
+		max-width: 1400px;
+		min-height: 70vh;
+		margin: 0 auto;
+		padding: 1.25rem 1rem 4rem;
+	}
+
+	/* --- Filter --- */
+	.filter {
+		position: relative;
+		display: flex;
+		flex-direction: column;
+		align-items: flex-end;
+		margin-bottom: 1rem;
+	}
+
+	.filter-toggle {
+		display: flex;
+		flex-direction: column;
+		gap: 7px;
+		padding: 0.5rem;
+	}
+
+	.filter-toggle span {
+		display: block;
+		width: 2.5rem;
+		height: 5px;
+		background: var(--saj-dark);
+	}
+
+	.filter-box {
+		position: absolute;
+		top: 100%;
+		right: 0;
+		z-index: 5;
+		min-width: 12rem;
+		padding: 1.1rem 1.4rem 1.3rem;
+		background: var(--saj-dark);
+		color: var(--saj-light);
+		box-shadow: 0 10px 30px rgb(35 22 14 / 0.35);
+	}
+
+	.filter-box ul {
+		margin: 0.2rem 0 0.9rem;
+	}
+
+	.filter-box ul:last-child {
+		margin-bottom: 0;
+	}
+
+	.filter-category {
+		font-size: 1.45rem;
+	}
+
+	.filter-year {
+		position: relative;
+		padding-left: 1.1rem;
+		font-size: 1.05rem;
+		line-height: 1.7;
+	}
+
+	.filter-category:hover,
+	.filter-year:hover,
+	.filter-category[aria-current] {
+		color: var(--saj-red);
+	}
+
+	.filter-year[aria-current]::before {
+		content: '▸';
+		position: absolute;
+		left: 0;
+	}
+
+	@media (min-width: 1024px) {
+		.portfolio {
+			padding: 1.5rem 2rem 5rem;
+		}
+
+		/* On wide screens the box sits in its own column beside the grid. */
+		.portfolio.with-menu {
+			display: grid;
+			grid-template-columns: minmax(0, 1fr) 13rem;
+			column-gap: 2rem;
+			align-items: start;
+		}
+
+		.with-menu .filter {
+			grid-column: 2;
+			grid-row: 1;
+			position: sticky;
+			top: 6rem;
+			margin-bottom: 0;
+		}
+
+		.with-menu .filter-box {
+			position: static;
+			width: 100%;
+			margin-top: 0.5rem;
+		}
+
+		.with-menu .works {
+			grid-column: 1;
+			grid-row: 1;
+		}
+	}
+
+	/* --- Grid --- */
+	.masonry {
+		columns: 1;
+		column-gap: 1.25rem;
+	}
+
+	@media (min-width: 560px) {
+		.masonry {
+			columns: 2;
+		}
+	}
+
+	@media (min-width: 1024px) {
+		.masonry {
+			columns: 3;
+		}
+	}
+
+	.tile {
+		position: relative;
+		display: block;
+		width: 100%;
+		margin-bottom: 1.25rem;
+		break-inside: avoid;
+		overflow: hidden;
+		box-shadow: 0 8px 26px rgb(35 22 14 / 0.28);
+		cursor: zoom-in;
+	}
+
+	.tile img {
+		display: block;
+		width: 100%;
+		height: auto;
+	}
+
+	.tile-empty {
+		display: grid;
+		place-items: center;
+		aspect-ratio: 1;
+		background: rgb(35 22 14 / 0.08);
+	}
+
+	.tile-title {
+		position: absolute;
+		inset: auto 0 0 0;
+		padding: 2rem 0.9rem 0.7rem;
+		background: linear-gradient(to top, rgb(35 22 14 / 0.85), transparent);
+		color: var(--saj-light);
+		text-align: left;
+		opacity: 0;
+		transition: opacity 200ms;
+	}
+
+	.tile:hover .tile-title,
+	.tile:focus-visible .tile-title {
+		opacity: 1;
+	}
+
+	.tile-count {
+		position: absolute;
+		top: 0.5rem;
+		right: 0.5rem;
+		display: inline-flex;
+		align-items: center;
+		gap: 0.3rem;
+		padding: 0.15rem 0.55rem;
+		border-radius: 9999px;
+		background: rgb(35 22 14 / 0.8);
+		color: var(--saj-light);
+		font-size: 0.9rem;
+	}
+
+	.status {
+		display: flex;
+		align-items: center;
+		justify-content: center;
+		gap: 0.6rem;
+		min-height: 5rem;
+		text-align: center;
+	}
+
+	/* --- Lightbox --- */
+	.lightbox {
+		position: fixed;
+		inset: 0;
+		z-index: 60;
+		display: grid;
+		place-items: center;
+		padding: 1rem;
+		color: var(--saj-light);
+	}
+
+	.lightbox-backdrop {
+		position: absolute;
+		inset: 0;
+		background: rgb(35 22 14 / 0.95);
+		cursor: zoom-out;
+	}
+
+	.lightbox-content {
+		position: relative;
+		display: flex;
+		flex-direction: column;
+		align-items: center;
+		gap: 1rem;
+		max-width: 72rem;
+		max-height: 100%;
+		pointer-events: none;
+	}
+
+	.lightbox-content img {
+		max-width: 100%;
+		max-height: 74vh;
+		object-fit: contain;
+		box-shadow: 0 20px 60px rgb(0 0 0 / 0.5);
+	}
+
+	.lightbox-info {
+		max-width: 40rem;
+		text-align: center;
+		pointer-events: auto;
+	}
+
+	.lightbox-info h2 {
+		font-size: 1.6rem;
+	}
+
+	.lightbox-info p {
+		white-space: pre-wrap;
+		opacity: 0.85;
+	}
+
+	.lightbox-dots {
+		display: flex;
+		justify-content: center;
+		gap: 0.4rem;
+		margin-top: 0.75rem;
+	}
+
+	.lightbox-dots span {
+		width: 0.5rem;
+		height: 0.5rem;
+		border-radius: 9999px;
+		background: rgb(243 243 243 / 0.35);
+	}
+
+	.lightbox-dots span.current {
+		background: var(--saj-red);
+	}
+
+	.lightbox-control {
+		position: absolute;
+		z-index: 2;
+		display: grid;
+		place-items: center;
+		width: 2.75rem;
+		height: 2.75rem;
+		border-radius: 9999px;
+		background: rgb(243 243 243 / 0.12);
+		color: var(--saj-light);
+	}
+
+	.lightbox-control:hover {
+		background: var(--saj-red);
+	}
+
+	.lightbox-close {
+		top: 1rem;
+		right: 1rem;
+	}
+
+	.lightbox-prev {
+		left: 1rem;
+		top: 50%;
+		transform: translateY(-50%);
+	}
+
+	.lightbox-next {
+		right: 1rem;
+		top: 50%;
+		transform: translateY(-50%);
+	}
+
+	@media (prefers-reduced-motion: reduce) {
+		.tile-title {
+			transition: none;
+		}
+	}
+</style>
