@@ -126,7 +126,7 @@
 
 <div class="container mx-auto p-4 max-w-3xl">
 	<div class="flex justify-between items-center mb-6">
-		<h1 class="h1">Edit Frontpage</h1>
+		<h1 class="h1">Edit commission page</h1>
 		<a href="/admin" class="btn preset-tonal">Back</a>
 	</div>
 
@@ -138,14 +138,14 @@
 		<div class="card p-8 flex flex-col items-center gap-4 max-w-xl mx-auto text-center">
 			<h3 class="h3">One-time setup needed</h3>
 			<p class="opacity-70">
-				The frontpage content collection doesn't exist yet. This creates it in PocketBase and fills
-				it with the current frontpage texts.
+				The commission page content collection doesn't exist yet. This creates it in PocketBase and
+				fills it with the default texts.
 			</p>
 			<button class="btn preset-filled-primary-500" onclick={runSetup} disabled={isSettingUp}>
 				{#if isSettingUp}
 					Setting up...
 				{:else}
-					Set up frontpage content
+					Set up commission page content
 				{/if}
 			</button>
 		</div>
@@ -199,7 +199,7 @@
 						<label class="label">
 							<span>Text</span>
 							{#if slot.textarea}
-								<textarea class="textarea" rows="4" bind:value={edit.text} disabled={isSaving}
+								<textarea class="textarea" rows="10" bind:value={edit.text} disabled={isSaving}
 								></textarea>
 							{:else}
 								<input class="input" type="text" bind:value={edit.text} disabled={isSaving} />
@@ -209,7 +209,7 @@
 
 					{#if slot.fields.includes('cta')}
 						<label class="label">
-							<span>Button label</span>
+							<span>Link / address</span>
 							<input class="input" type="text" bind:value={edit.cta} disabled={isSaving} />
 						</label>
 					{/if}

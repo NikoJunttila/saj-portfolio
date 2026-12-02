@@ -20,8 +20,8 @@
 			href="/admin/frontpage"
 			class="card p-8 flex flex-col items-center gap-4 hover:preset-tonal-tertiary transition-colors"
 		>
-			<h3 class="h3">Edit Frontpage</h3>
-			<p class="opacity-70 text-center">Change frontpage images and texts.</p>
+			<h3 class="h3">Edit commission page</h3>
+			<p class="opacity-70 text-center">Change the landing page images, texts and links.</p>
 		</a>
 
 		<!-- Commissions -->
@@ -51,7 +51,7 @@
 		</a>
 
 		<a
-			href="/admin/works/new"
+			href="/admin/works/create"
 			class="card p-8 flex flex-col items-center gap-4 hover:preset-tonal-secondary transition-colors"
 		>
 			<h3 class="h3">New Work</h3>

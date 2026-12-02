@@ -1,9 +1,24 @@
 <script lang="ts">
 	import { pb } from '$lib/pocketbase';
 	import { goto } from '$app/navigation';
+	import { CATEGORIES, type Category } from '$lib/portfolio';
 
 	let files: FileList | null = $state(null);
-	let items: { file: File; title: string; description: string; group_id: string }[] = $state([]);
+	interface UploadItem {
+		file: File;
+		title: string;
+		description: string;
+		group_id: string;
+		category: Category;
+		year: number;
+	}
+
+	const THIS_YEAR = new Date().getFullYear();
+
+	let items: UploadItem[] = $state([]);
+	// "Set for all" controls
+	let allCategory: Category = $state('illustrations');
+	let allYear = $state(THIS_YEAR);
 	let isUploading = $state(false);
 
 	function handleFileSelect(event: Event) {
@@ -13,7 +28,9 @@
 				file,
 				title: file.name.split('.')[0], // Default title from filename
 				description: '',
-				group_id: ''
+				group_id: '',
+				category: allCategory,
+				year: allYear
 			}));
 			items = [...items, ...newItems];
 			// Reset input so same files can be selected again if needed (though unlikely for this flow)
@@ -29,9 +46,15 @@
 		return crypto.randomUUID();
 	}
 
+	// A group shares one category and year, so grouping copies the first item's.
 	function groupAll() {
 		const groupId = generateGroupId();
-		items = items.map((item) => ({ ...item, group_id: groupId }));
+		const { category, year } = items[0];
+		items = items.map((item) => ({ ...item, group_id: groupId, category, year }));
+	}
+
+	function setForAll() {
+		items = items.map((item) => ({ ...item, category: allCategory, year: allYear }));
 	}
 
 	async function uploadAll() {
@@ -49,8 +72,8 @@
 				if (item.group_id) {
 					formData.append('group_id', item.group_id);
 				}
-				// Add default values if needed, e.g. enabled=true
-				formData.append('enabled', 'true');
+				formData.append('category', item.category);
+				formData.append('year', String(item.year));
 
 				return pb.collection('works').create(formData, { requestKey: null });
 			});
@@ -86,8 +109,23 @@
 	</div>
 
 	{#if items.length > 1}
-		<div class="flex justify-end mb-4">
-			<button class="btn preset-tonal-secondary" onclick={groupAll} disabled={isUploading}>
+		<div class="card p-4 mb-4 flex flex-wrap items-end gap-4">
+			<label class="label w-48">
+				<span>Category</span>
+				<select class="select" bind:value={allCategory} disabled={isUploading}>
+					{#each CATEGORIES as category (category.key)}
+						<option value={category.key}>{category.label}</option>
+					{/each}
+				</select>
+			</label>
+			<label class="label w-32">
+				<span>Year</span>
+				<input class="input" type="number" step="1" bind:value={allYear} disabled={isUploading} />
+			</label>
+			<button class="btn preset-tonal" onclick={setForAll} disabled={isUploading}>
+				Set for all
+			</button>
+			<button class="btn preset-tonal-secondary ml-auto" onclick={groupAll} disabled={isUploading}>
 				Group All Items
 			</button>
 		</div>
@@ -118,6 +156,26 @@
 								disabled={isUploading}
 							></textarea>
 						</label>
+						<div class="flex flex-wrap gap-4">
+							<label class="label w-48">
+								<span>Category</span>
+								<select class="select" bind:value={item.category} disabled={isUploading}>
+									{#each CATEGORIES as category (category.key)}
+										<option value={category.key}>{category.label}</option>
+									{/each}
+								</select>
+							</label>
+							<label class="label w-32">
+								<span>Year</span>
+								<input
+									class="input"
+									type="number"
+									step="1"
+									bind:value={item.year}
+									disabled={isUploading}
+								/>
+							</label>
+						</div>
 						<label class="label">
 							<span>Group ID</span>
 							<div class="flex gap-2">
