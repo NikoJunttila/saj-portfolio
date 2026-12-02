@@ -1,14 +1,15 @@
 <script lang="ts">
 	// The artist's blurred red/green image. `band` fills its (relative) parent
 	// behind the hero; `fade` sits at the top of the page and drips away into
-	// the light body.
+	// the light body; `height` sets how far down it reaches.
 	let {
 		variant = 'fade',
-		src = '/saj/background.png'
-	}: { variant?: 'band' | 'fade'; src?: string } = $props();
+		src = '/saj/background.png',
+		height = 'min(70vh, 720px)'
+	}: { variant?: 'band' | 'fade'; src?: string; height?: string } = $props();
 </script>
 
-<div class="bg bg-{variant}" aria-hidden="true">
+<div class="bg bg-{variant}" style="--bg-height: {height}" aria-hidden="true">
 	<div class="bg-image" style="background-image: url('{src}')"></div>
 </div>
 
@@ -38,7 +39,7 @@
 	   ending on a straight line. */
 	.bg-fade {
 		bottom: auto;
-		height: min(70vh, 720px);
+		height: var(--bg-height);
 		mask-image:
 			linear-gradient(to bottom, #000 0%, #000 22%, transparent 62%),
 			repeating-linear-gradient(

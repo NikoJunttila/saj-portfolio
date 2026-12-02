@@ -138,8 +138,8 @@
 		<div class="card p-8 flex flex-col items-center gap-4 max-w-xl mx-auto text-center">
 			<h3 class="h3">One-time setup needed</h3>
 			<p class="opacity-70">
-				The frontpage content collection doesn't exist yet. This creates it in PocketBase and
-				fills it with the current frontpage texts.
+				The frontpage content collection doesn't exist yet. This creates it in PocketBase and fills
+				it with the current frontpage texts.
 			</p>
 			<button class="btn preset-filled-primary-500" onclick={runSetup} disabled={isSettingUp}>
 				{#if isSettingUp}
@@ -229,7 +229,11 @@
 
 					<div class="flex justify-end gap-4 pt-2">
 						{#if slot.fields.includes('image') && record?.image}
-							<button class="btn preset-tonal" onclick={() => resetImage(slot.key)} disabled={isSaving}>
+							<button
+								class="btn preset-tonal"
+								onclick={() => resetImage(slot.key)}
+								disabled={isSaving}
+							>
 								Reset to default image
 							</button>
 						{/if}
