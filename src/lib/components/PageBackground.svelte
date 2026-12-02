@@ -1,0 +1,82 @@
+<script lang="ts">
+	// The artist's blurred red/green image. `band` fills its (relative) parent
+	// behind the hero; `fade` sits at the top of the page and drips away into
+	// the light body.
+	let {
+		variant = 'fade',
+		src = '/saj/background.png'
+	}: { variant?: 'band' | 'fade'; src?: string } = $props();
+</script>
+
+<div class="bg bg-{variant}" aria-hidden="true">
+	<div class="bg-image" style="background-image: url('{src}')"></div>
+</div>
+
+<style>
+	.bg {
+		position: absolute;
+		inset: 0;
+		overflow: hidden;
+		pointer-events: none;
+		z-index: 0;
+	}
+
+	.bg-image {
+		position: absolute;
+		inset: -6%;
+		background-size: cover;
+		background-position: center;
+		transform: scale(1.04);
+	}
+
+	/* Soft blend into the light body along the bottom edge. */
+	.bg-band {
+		mask-image: linear-gradient(to bottom, #000 0%, #000 85%, transparent 100%);
+	}
+
+	/* Uneven columns of different lengths, so the edge drips instead of
+	   ending on a straight line. */
+	.bg-fade {
+		bottom: auto;
+		height: min(70vh, 720px);
+		mask-image:
+			linear-gradient(to bottom, #000 0%, #000 22%, transparent 62%),
+			repeating-linear-gradient(
+				to right,
+				#000 0,
+				#000 5%,
+				transparent 9%,
+				transparent 17%,
+				#000 21%,
+				#000 23%,
+				transparent 29%,
+				transparent 41%
+			);
+		mask-size:
+			100% 100%,
+			100% 100%;
+		mask-composite: add;
+	}
+
+	.bg-fade::after {
+		content: '';
+		position: absolute;
+		inset: 0;
+		background: linear-gradient(to bottom, transparent 45%, var(--saj-light) 100%);
+	}
+
+	@media (prefers-reduced-motion: no-preference) {
+		.bg-image {
+			animation: saj-drift 40s ease-in-out infinite alternate;
+		}
+	}
+
+	@keyframes saj-drift {
+		from {
+			transform: translate(-2%, -1%) scale(1.04);
+		}
+		to {
+			transform: translate(2%, 1%) scale(1.1);
+		}
+	}
+</style>

@@ -1,41 +1,39 @@
 <script lang="ts">
 	import './layout.css';
-	import { goto } from '$app/navigation';
-	import favicon from '$lib/assets/porfolio_logo_32x32.webp';
+	import { goto, onNavigate } from '$app/navigation';
+	import { page } from '$app/state';
 	import { pb } from '$lib/pocketbase';
-	import { onNavigate } from '$app/navigation';
 	import { siteConfig } from '$lib/config';
-
-	let isDark = $state(true);
-
-	$effect(() => {
-		const mode = localStorage.getItem('mode') || 'dark';
-		isDark = mode === 'dark';
-	});
-
-	const toggleTheme = () => {
-		isDark = !isDark;
-		const mode = isDark ? 'dark' : 'light';
-		document.documentElement.setAttribute('data-mode', mode);
-		localStorage.setItem('mode', mode);
-	};
 
 	let { children } = $props();
 	let isMenuOpen = $state(false);
 	let isLoggedIn = $state(pb.authStore.isValid);
 	let commissionsOpen = $state(false);
 
+	// Contact scrolls to the order section of the landing page, so it is never
+	// shown as the current page.
+	const NAV = [
+		{ href: '/', label: 'Commissions', path: '/' },
+		{ href: '/portfolio', label: 'Portfolio', path: '/portfolio' },
+		{ href: '/#order', label: 'Contact', path: null },
+		{ href: '/about', label: 'About', path: '/about' }
+	];
+
+	function isActive(path: string | null) {
+		if (!path) return false;
+		const current = page.url.pathname;
+		return path === '/' ? current === '/' : current === path || current.startsWith(path + '/');
+	}
+
 	function closeMenu() {
 		isMenuOpen = false;
 	}
 
 	$effect(() => {
-		// Auth state
 		const unsubAuth = pb.authStore.onChange(() => {
 			isLoggedIn = pb.authStore.isValid;
 		});
 
-		// Fetch initial settings
 		pb.collection('settings')
 			.getList(1, 1)
 			.then((res) => {
@@ -45,7 +43,6 @@
 			})
 			.catch(() => {});
 
-		// Subscribe to settings changes
 		pb.collection('settings')
 			.subscribe('*', (e) => {
 				if (e.action === 'update' || e.action === 'create') {
@@ -66,8 +63,6 @@
 		closeMenu();
 	}
 
-	console.log('PocketBase initialized:', pb);
-
 	onNavigate((navigation) => {
 		if (!document.startViewTransition) return;
 
@@ -82,7 +77,7 @@
 
 <svelte:head>
 	<title>SAJ Art Commissions</title>
-	<link rel="icon" href={favicon} />
+	<link rel="icon" href="/saj/logo.png" />
 	<meta
 		name="description"
 		content="Bring your characters to life with high-quality, custom illustrations. Specializing in character design and expressive poses."
@@ -108,207 +103,87 @@
 	/>
 	<meta property="twitter:image" content="https://sajportfolio.com/meta.webp" />
 </svelte:head>
-<div class="w-full min-h-[100vh] overflow-x-hidden">
-	<header
-		class="animate-slide-down p-4 border-b border-surface-300/50 dark:border-surface-700/50 sticky top-0 z-50 w-full backdrop-blur-md bg-surface-50/95 dark:bg-surface-900/95 text-surface-900 dark:text-surface-50 transition-all duration-200"
-		style="view-transition-name: header;"
-	>
-		<div class="flex justify-between items-center">
-			<!-- Mobile Brand -->
-			<div class="md:hidden font-bold text-xl flex items-center gap-3">
-				<a
-					href="/"
-					onclick={closeMenu}
-					class="hover:text-primary-600 dark:hover:text-primary-400 transition-colors flex gap-2"
-				>
-					<img src="/logo.webp" alt="saj logo" height="32" width="32" />
-					SAJ</a
-				>
-				<!-- Mobile Status Indicator -->
-				<a
-					href="/contact"
-					class="flex items-center gap-2 text-xs font-medium px-2 py-1 rounded-full {commissionsOpen
-						? 'bg-success-500/20 text-success-700 dark:text-success-300'
-						: 'bg-error-500/20 text-error-700 dark:text-error-300'}"
-				>
-					<div
-						class="w-2 h-2 rounded-full {commissionsOpen ? 'bg-success-500' : 'bg-error-500'}"
-					></div>
-					{commissionsOpen ? 'OPEN' : 'CLOSED'}
-				</a>
-			</div>
+{#snippet pill(short: boolean)}
+	<a href="/#order" onclick={closeMenu} class="pill" title="How to order">
+		<span class="pill-dot" class:open={commissionsOpen}></span>
+		{#if short}
+			{commissionsOpen ? 'OPEN' : 'CLOSED'}
+		{:else}
+			Commissions {commissionsOpen ? 'open' : 'closed'}
+		{/if}
+	</a>
+{/snippet}
 
-			<!-- Desktop Navigation -->
-			<nav class="hidden md:flex gap-6 items-center w-full">
-				<a href="/">
-					<img src="/logo.webp" alt="saj logo" height="32" width="32" />
-				</a>
-				<a
-					href="/"
-					class="anchor font-medium hover:text-primary-600 dark:hover:text-primary-400 transition-colors"
-				>
-					Home</a
-				>
-				<a
-					href="/gallery"
-					class="anchor font-medium hover:text-primary-600 dark:hover:text-primary-400 transition-colors"
-					>Gallery</a
-				>
-				<a
-					href="/commissions"
-					class="anchor font-medium hover:text-primary-600 dark:hover:text-primary-400 transition-colors"
-					>Commissions</a
-				>
-				<a
-					href="/contact"
-					class="anchor font-medium hover:text-primary-600 dark:hover:text-primary-400 transition-colors"
-					>Contact</a
-				>
+<div class="site">
+	<header class="site-header" style="view-transition-name: header;">
+		<div class="header-row">
+			<a href="/" onclick={closeMenu} class="brand">
+				<span class="brand-logo">
+					<img src="/saj/logo.png" alt="" width="44" height="43" />
+				</span>
+				<span class="brand-name">SAJ</span>
+			</a>
 
-				<!-- Desktop Status Indicator -->
-				<a
-					href="/contact"
-					class="ml-auto flex items-center gap-2 text-sm font-medium px-3 py-1.5 rounded-full {commissionsOpen
-						? 'bg-success-500/20 text-success-700 dark:text-success-300'
-						: 'bg-error-500/20 text-error-700 dark:text-error-300'}"
-				>
-					<div
-						class="w-2 h-2 rounded-full {commissionsOpen ? 'bg-success-500' : 'bg-error-500'}"
-					></div>
-					Commissions {commissionsOpen ? 'Open' : 'Closed'}
-				</a>
+			<div class="md:hidden">{@render pill(true)}</div>
 
+			<nav class="desktop-nav" aria-label="Main">
+				{#each NAV as item (item.label)}
+					<a
+						href={item.href}
+						class="nav-link"
+						class:active={isActive(item.path)}
+						aria-current={isActive(item.path) ? 'page' : undefined}>{item.label}</a
+					>
+				{/each}
+				{@render pill(false)}
 				{#if isLoggedIn}
-					<div class="w-px h-6 bg-surface-300 dark:bg-surface-700 mx-2"></div>
-					<a
-						href="/admin"
-						class="anchor font-bold text-primary-600 dark:text-primary-400 hover:text-primary-700 dark:hover:text-primary-300 transition-colors"
-						>Admin</a
-					>
-					<a
-						href="/admin/commissions"
-						class="anchor font-bold text-primary-600 dark:text-primary-400 hover:text-primary-700 dark:hover:text-primary-300 transition-colors"
-						>Commissions</a
-					>
-					<a
-						href="/admin/works"
-						class="anchor font-bold text-primary-600 dark:text-primary-400 hover:text-primary-700 dark:hover:text-primary-300 transition-colors"
-						>Works</a
-					>
-					<button class="btn preset-filled-primary-600 btn-sm" onclick={handleLogout}>Logout</button
-					>
+					<span class="divider"></span>
+					<a href="/admin" class="admin-link">Admin</a>
+					<a href="/admin/commissions" class="admin-link">Commissions</a>
+					<a href="/admin/works" class="admin-link">Works</a>
+					<button class="admin-link" onclick={handleLogout}>Logout</button>
 				{/if}
 			</nav>
 
-			<!-- Theme Toggle Button -->
 			<button
-				onclick={toggleTheme}
-				class="relative w-10 h-10 rounded-full flex items-center justify-center transition-all duration-300 hover:bg-surface-500/20 active:scale-95"
-				aria-label="Toggle theme"
-				title={isDark ? 'Switch to light mode' : 'Switch to dark mode'}
-			>
-				<!-- Sun Icon (Light Mode) -->
-				<svg
-					class="absolute w-5 h-5 transition-all duration-300 {isDark
-						? 'rotate-90 scale-0 opacity-0'
-						: 'rotate-0 scale-100 opacity-100'}"
-					fill="none"
-					stroke="currentColor"
-					viewBox="0 0 24 24"
-				>
-					<circle cx="12" cy="12" r="4" stroke-width="2"></circle>
-					<path
-						stroke-linecap="round"
-						stroke-width="2"
-						d="M12 2v2m0 16v2M4.93 4.93l1.41 1.41m11.32 11.32l1.41 1.41M2 12h2m16 0h2M4.93 19.07l1.41-1.41m11.32-11.32l1.41-1.41"
-					></path>
-				</svg>
-				<!-- Moon Icon (Dark Mode) -->
-				<svg
-					class="absolute w-5 h-5 transition-all duration-300 {isDark
-						? 'rotate-0 scale-100 opacity-100'
-						: '-rotate-90 scale-0 opacity-0'}"
-					fill="none"
-					stroke="currentColor"
-					viewBox="0 0 24 24"
-				>
-					<path
-						stroke-linecap="round"
-						stroke-linejoin="round"
-						stroke-width="2"
-						d="M21 12.79A9 9 0 1111.21 3 7 7 0 0021 12.79z"
-					></path>
-				</svg>
-			</button>
-
-			<!-- Mobile Menu Button -->
-			<button
-				class="md:hidden btn-icon"
+				class="menu-button md:hidden"
 				onclick={() => (isMenuOpen = !isMenuOpen)}
 				aria-label="Toggle menu"
+				aria-expanded={isMenuOpen}
+				aria-controls="mobile-nav"
 			>
-				<div class="space-y-1.5">
-					<span
-						class="block w-6 h-0.5 bg-surface-900 dark:bg-surface-50 transition-transform duration-300 {isMenuOpen
-							? 'rotate-45 translate-y-2'
-							: ''}"
-					></span>
-					<span
-						class="block w-6 h-0.5 bg-surface-900 dark:bg-surface-50 transition-opacity duration-300 {isMenuOpen
-							? 'opacity-0'
-							: ''}"
-					></span>
-					<span
-						class="block w-6 h-0.5 bg-surface-900 dark:bg-surface-50 transition-transform duration-300 {isMenuOpen
-							? '-rotate-45 -translate-y-2'
-							: ''}"
-					></span>
-				</div>
+				<span class:top={isMenuOpen}></span>
+				<span class:mid={isMenuOpen}></span>
+				<span class:bottom={isMenuOpen}></span>
 			</button>
 		</div>
 
-		<!-- Mobile Navigation Menu -->
 		{#if isMenuOpen}
-			<nav class="md:hidden flex flex-col gap-4 pt-4 pb-2 border-t border-surface-500/30 mt-4">
-				<a href="/" class="anchor text-lg" onclick={closeMenu}>Home</a>
-				<a href="/gallery" class="anchor text-lg" onclick={closeMenu}>Gallery</a>
-				<a href="/commissions" class="anchor text-lg" onclick={closeMenu}>Commissions</a>
-				<a href="/contact" class="anchor text-lg" onclick={closeMenu}>Contact</a>
+			<nav id="mobile-nav" class="mobile-nav md:hidden" aria-label="Main">
+				{#each NAV as item (item.label)}
+					<a
+						href={item.href}
+						class="nav-link"
+						class:active={isActive(item.path)}
+						onclick={closeMenu}>{item.label}</a
+					>
+				{/each}
 				{#if isLoggedIn}
-					<hr class="border-surface-500/30" />
-					<a
-						href="/admin/works"
-						class="anchor text-lg font-bold text-primary-500"
-						onclick={closeMenu}>Admin</a
-					>
-					<a
-						href="/admin/commissions"
-						class="anchor text-lg font-bold text-primary-500"
-						onclick={closeMenu}>Admin Commissions</a
-					>
-					<a
-						href="/admin/works"
-						class="anchor text-lg font-bold text-primary-500"
-						onclick={closeMenu}>Admin Works</a
-					>
-					<button
-						class="btn preset-filled-surface-500 w-full"
-						onclick={() => {
-							handleLogout();
-							closeMenu();
-						}}>Logout</button
-					>
+					<hr />
+					<a href="/admin" class="admin-link" onclick={closeMenu}>Admin</a>
+					<a href="/admin/commissions" class="admin-link" onclick={closeMenu}>Admin commissions</a>
+					<a href="/admin/works" class="admin-link" onclick={closeMenu}>Admin works</a>
+					<button class="admin-link text-left" onclick={handleLogout}>Logout</button>
 				{/if}
 			</nav>
 		{/if}
 	</header>
 
-	{@render children()}
+	<main class="site-main">
+		{@render children()}
+	</main>
 
-	<footer
-		style="view-transition-name: footer;"
-		class="mt-auto border-t border-surface-300/50 dark:border-surface-700/50 bg-surface-50/95 dark:bg-surface-900/95 text-surface-900 dark:text-surface-50"
-	>
+	<footer class="site-footer" style="view-transition-name: footer;">
 		<div class="container mx-auto p-8">
 			<!-- Social Media Links -->
 			<div class="flex justify-center gap-6 mb-6">
@@ -316,7 +191,7 @@
 					href={siteConfig.socials.instagram}
 					target="_blank"
 					rel="noopener noreferrer"
-					class="hover:text-primary-600 dark:hover:text-primary-400 transition-colors"
+					class="hover:text-[var(--saj-red)] transition-colors"
 					aria-label="Instagram"
 				>
 					<svg class="w-6 h-6" fill="currentColor" viewBox="0 0 24 24">
@@ -331,7 +206,7 @@
 					href={siteConfig.socials.kofi}
 					target="_blank"
 					rel="noopener noreferrer"
-					class="hover:text-primary-600 dark:hover:text-primary-400 transition-colors"
+					class="hover:text-[var(--saj-red)] transition-colors"
 					aria-label="Ko-fi"
 				>
 					<svg
@@ -359,7 +234,7 @@
 						href={siteConfig.creator.github}
 						target="_blank"
 						rel="noopener noreferrer"
-						class="inline-flex items-center hover:text-primary-600 dark:hover:text-primary-400 transition-colors"
+						class="inline-flex items-center hover:text-[var(--saj-red)] transition-colors"
 						aria-label="github"
 					>
 						website created by
@@ -374,3 +249,179 @@
 		</div>
 	</footer>
 </div>
+
+<style>
+	.site {
+		display: flex;
+		flex-direction: column;
+		min-height: 100vh;
+		overflow-x: clip;
+	}
+
+	.site-header {
+		position: sticky;
+		top: 0;
+		z-index: 50;
+		background: var(--saj-dark);
+		color: var(--saj-light);
+	}
+
+	.header-row {
+		display: flex;
+		align-items: center;
+		gap: 1rem;
+		padding: 0.75rem 1.25rem;
+	}
+
+	.brand {
+		display: flex;
+		align-items: center;
+		gap: 0.9rem;
+		font-size: 1.6rem;
+		letter-spacing: 0.04em;
+	}
+
+	.brand-logo {
+		display: grid;
+		place-items: center;
+		width: 3.25rem;
+		height: 3.25rem;
+		border-radius: 9999px;
+		background: var(--saj-light);
+		overflow: hidden;
+		flex-shrink: 0;
+	}
+
+	.brand-logo img {
+		width: 78%;
+		height: auto;
+		image-rendering: pixelated;
+	}
+
+	.desktop-nav {
+		display: none;
+		align-items: center;
+		gap: 2rem;
+		margin-left: auto;
+	}
+
+	@media (min-width: 768px) {
+		.desktop-nav {
+			display: flex;
+		}
+		.header-row {
+			padding: 0.75rem 2rem;
+		}
+	}
+
+	.nav-link {
+		font-size: 1.35rem;
+		color: var(--saj-light);
+		transition: color 150ms;
+	}
+
+	.nav-link:hover,
+	.nav-link.active {
+		color: var(--saj-red);
+	}
+
+	.pill {
+		display: inline-flex;
+		align-items: center;
+		gap: 0.5rem;
+		padding: 0.25rem 0.8rem;
+		border-radius: 9999px;
+		background: rgb(243 243 243 / 0.1);
+		color: var(--saj-light);
+		font-size: 0.85rem;
+		white-space: nowrap;
+	}
+
+	.pill:hover {
+		background: rgb(243 243 243 / 0.18);
+	}
+
+	.pill-dot {
+		width: 0.55rem;
+		height: 0.55rem;
+		border-radius: 9999px;
+		background: var(--saj-red);
+	}
+
+	.pill-dot.open {
+		background: var(--saj-green);
+	}
+
+	.divider {
+		width: 1px;
+		height: 1.5rem;
+		background: rgb(243 243 243 / 0.3);
+	}
+
+	.admin-link {
+		color: var(--saj-green);
+		font-size: 1rem;
+	}
+
+	.admin-link:hover {
+		text-decoration: underline;
+	}
+
+	.menu-button {
+		margin-left: auto;
+		display: flex;
+		flex-direction: column;
+		gap: 6px;
+		padding: 0.5rem;
+	}
+
+	.menu-button span {
+		display: block;
+		width: 1.6rem;
+		height: 2px;
+		background: var(--saj-light);
+		transition:
+			transform 200ms,
+			opacity 200ms;
+	}
+
+	.menu-button span.top {
+		transform: translateY(8px) rotate(45deg);
+	}
+	.menu-button span.mid {
+		opacity: 0;
+	}
+	.menu-button span.bottom {
+		transform: translateY(-8px) rotate(-45deg);
+	}
+
+	.mobile-nav {
+		display: flex;
+		flex-direction: column;
+		gap: 0.9rem;
+		padding: 0.5rem 1.25rem 1.25rem;
+		border-top: 1px solid rgb(243 243 243 / 0.15);
+	}
+
+	.mobile-nav hr {
+		border-color: rgb(243 243 243 / 0.15);
+	}
+
+	.site-main {
+		position: relative;
+		flex: 1;
+	}
+
+	.site-footer {
+		background: var(--saj-dark);
+		color: rgb(243 243 243 / 0.7);
+	}
+
+	/* Scoped rules outrank Tailwind's md:hidden, so hide the mobile parts here. */
+	@media (min-width: 768px) {
+		.menu-button,
+		.mobile-nav {
+			display: none;
+		}
+	}
+</style>
