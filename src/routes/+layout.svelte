@@ -10,8 +10,8 @@
 	let isLoggedIn = $state(pb.authStore.isValid);
 	let commissionsOpen = $state(false);
 
-	// Contact scrolls to the order section of the landing page, so it is never
-	// shown as the current page.
+	// Contact is the order section at the bottom of the landing page, not a
+	// page of its own (path: null).
 	const NAV = [
 		{ href: '/', label: 'Commissions', path: '/' },
 		{ href: '/portfolio', label: 'Portfolio', path: '/portfolio' },
@@ -19,10 +19,37 @@
 		{ href: '/about', label: 'About', path: '/about' }
 	];
 
+	// True while the order section is what the visitor is looking at on the
+	// landing page. Then Contact is highlighted instead of Commissions.
+	let orderInView = $state(false);
+
+	$effect(() => {
+		if (page.url.pathname !== '/') {
+			orderInView = false;
+			return;
+		}
+		const update = () => {
+			const order = document.getElementById('order');
+			if (!order) return;
+			const reachedSection = order.getBoundingClientRect().top < window.innerHeight * 0.65;
+			const atBottom =
+				window.innerHeight + window.scrollY >= document.documentElement.scrollHeight - 2;
+			orderInView = reachedSection || atBottom;
+		};
+		update();
+		window.addEventListener('scroll', update, { passive: true });
+		window.addEventListener('resize', update);
+		return () => {
+			window.removeEventListener('scroll', update);
+			window.removeEventListener('resize', update);
+		};
+	});
+
 	function isActive(path: string | null) {
-		if (!path) return false;
 		const current = page.url.pathname;
-		return path === '/' ? current === '/' : current === path || current.startsWith(path + '/');
+		if (path === null) return current === '/' && orderInView;
+		if (path === '/') return current === '/' && !orderInView;
+		return current === path || current.startsWith(path + '/');
 	}
 
 	function closeMenu() {
@@ -125,7 +152,7 @@
 				<span class="brand-name">SAJ</span>
 			</a>
 
-			<div class="md:hidden">{@render pill(true)}</div>
+			<div class="mobile-pill">{@render pill(true)}</div>
 
 			<nav class="desktop-nav" aria-label="Main">
 				{#each NAV as item (item.label)}
@@ -147,7 +174,7 @@
 			</nav>
 
 			<button
-				class="menu-button md:hidden"
+				class="menu-button"
 				onclick={() => (isMenuOpen = !isMenuOpen)}
 				aria-label="Toggle menu"
 				aria-expanded={isMenuOpen}
@@ -160,7 +187,7 @@
 		</div>
 
 		{#if isMenuOpen}
-			<nav id="mobile-nav" class="mobile-nav md:hidden" aria-label="Main">
+			<nav id="mobile-nav" class="mobile-nav" aria-label="Main">
 				{#each NAV as item (item.label)}
 					<a
 						href={item.href}
@@ -306,7 +333,9 @@
 		margin-left: auto;
 	}
 
-	@media (min-width: 768px) {
+	/* The full nav plus the open/closed pill needs about 960px; narrower
+	   screens (phones and upright tablets) get the hamburger menu. */
+	@media (min-width: 960px) {
 		.desktop-nav {
 			display: flex;
 		}
@@ -418,8 +447,8 @@
 		color: rgb(243 243 243 / 0.7);
 	}
 
-	/* Scoped rules outrank Tailwind's md:hidden, so hide the mobile parts here. */
-	@media (min-width: 768px) {
+	@media (min-width: 960px) {
+		.mobile-pill,
 		.menu-button,
 		.mobile-nav {
 			display: none;

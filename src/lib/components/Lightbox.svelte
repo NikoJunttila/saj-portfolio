@@ -36,10 +36,12 @@
 		cursor: zoom-out;
 	}
 
+	/* Fills the screen, so small images are enlarged as well as large ones
+	   being fitted. */
 	.lightbox img {
-		max-width: 100%;
-		max-height: calc(100vh - 2rem);
+		width: 100%;
+		height: calc(100vh - 2rem);
 		object-fit: contain;
-		box-shadow: 0 20px 60px rgb(0 0 0 / 0.5);
+		filter: drop-shadow(0 20px 40px rgb(0 0 0 / 0.5));
 	}
 </style>

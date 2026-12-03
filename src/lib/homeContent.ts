@@ -48,7 +48,7 @@ export const HOME_SLOTS: SlotDefinition[] = [
 	{ key: 'order_kofi', label: 'Ko-fi line and link', fields: ['text', 'cta'] },
 	{ key: 'order_instagram', label: 'Instagram line and link', fields: ['text', 'cta'] },
 	{ key: 'order_email', label: 'Email line and address', fields: ['text', 'cta'] },
-	{ key: 'background', label: 'Blurred background image', fields: ['image'] }
+	{ key: 'background', label: 'Blurred image behind the commission sheet', fields: ['image'] }
 ];
 
 const INSTRUCTIONS = [

@@ -1,0 +1,47 @@
+version: '3'
+
+tasks:
+  default:
+    desc: List the available tasks
+    cmds:
+      - task --list
+    silent: true
+
+  install:
+    desc: Install the locked dependencies when package-lock.json has changed
+    sources:
+      - package-lock.json
+    generates:
+      - node_modules/.package-lock.json
+    cmds:
+      - npm ci
+
+  dev:
+    desc: Start the dev server (extra flags after --, e.g. task dev -- --port 5199 --open)
+    deps: [install]
+    cmds:
+      - npm run dev -- {{.CLI_ARGS}}
+
+  check:
+    desc: Type-check the project
+    deps: [install]
+    cmds:
+      - npm run check
+
+  test:
+    desc: Run the unit tests
+    deps: [install]
+    cmds:
+      - npm test
+
+  build:
+    desc: Production build (the Vercel adapter step needs Node 20 or 22)
+    deps: [install]
+    cmds:
+      - npm run build
+
+  format:
+    desc: Format the code with Prettier
+    deps: [install]
+    cmds:
+      - npm run format

@@ -10,6 +10,11 @@
 
 	const content = $derived(mergeHomeContent(data.records));
 	const paragraphs = $derived(splitParagraphs(content.instructions.text ?? ''));
+
+	// Shows where a link goes without the protocol: ko-fi.com/saj737
+	function handle(url: string | undefined) {
+		return (url ?? '').replace(/^https?:\/\/(www\.)?/, '').replace(/\/$/, '');
+	}
 </script>
 
 <section class="hero">
@@ -24,7 +29,13 @@
 </section>
 
 <section class="info">
-	<img class="info-image info-left" src={content.info_left.image} alt="" />
+	<button
+		class="info-image"
+		onclick={() => (lightboxSrc = content.info_left.image ?? null)}
+		aria-label="View the price examples full size"
+	>
+		<img src={content.info_left.image} alt="" />
+	</button>
 	<div class="info-text">
 		<h1>{content.info.title}</h1>
 		<h2>{content.instructions.title}</h2>
@@ -32,54 +43,51 @@
 			<p>{paragraph}</p>
 		{/each}
 	</div>
-	<img class="info-image info-right" src={content.info_right.image} alt="" />
+	<button
+		class="info-image"
+		onclick={() => (lightboxSrc = content.info_right.image ?? null)}
+		aria-label="View the commission menu full size"
+	>
+		<img src={content.info_right.image} alt="" />
+	</button>
 </section>
 
 <section id="order" class="order">
-	<div class="order-body">
-		<h2>{content.order.title}</h2>
+	<h2>{content.order.title}</h2>
 
-		<p>{content.order_kofi.text}</p>
-		<a
-			class="order-icon"
-			href={content.order_kofi.cta}
-			target="_blank"
-			rel="noopener noreferrer"
-			aria-label="Ko-fi"
-		>
-			<Coffee size={52} strokeWidth={1.5} />
+	<div class="order-options">
+		<a class="order-card" href={content.order_kofi.cta} target="_blank" rel="noopener noreferrer">
+			<span class="order-icon"><Coffee size={44} strokeWidth={1.5} /></span>
+			<span class="order-text">{content.order_kofi.text}</span>
+			<span class="order-handle">{handle(content.order_kofi.cta)}</span>
 		</a>
 
-		<p class="order-or">Or</p>
+		<span class="order-or">or</span>
 
-		<p>{content.order_instagram.text}</p>
 		<a
-			class="order-icon"
+			class="order-card"
 			href={content.order_instagram.cta}
 			target="_blank"
 			rel="noopener noreferrer"
-			aria-label="Instagram"
 		>
-			<Instagram size={52} strokeWidth={1.5} />
+			<span class="order-icon"><Instagram size={44} strokeWidth={1.5} /></span>
+			<span class="order-text">{content.order_instagram.text}</span>
+			<span class="order-handle">{handle(content.order_instagram.cta)}</span>
 		</a>
-
-		<p class="order-email">
-			<Mail size={26} strokeWidth={1.5} />
-			<span>
-				{content.order_email.text}
-				<a href="mailto:{content.order_email.cta}">{content.order_email.cta}</a>
-			</span>
-		</p>
 	</div>
+
+	<p class="order-email">
+		<Mail size={24} strokeWidth={1.5} />
+		<span>
+			{content.order_email.text}
+			<a href="mailto:{content.order_email.cta}">{content.order_email.cta}</a>
+		</span>
+	</p>
 	<!-- The artist's fork-and-knife artwork goes here as static/saj/cutlery.png
 	     once it is supplied. -->
 </section>
 
-<Lightbox
-	src={lightboxSrc}
-	alt="Commission sheet, full size"
-	onclose={() => (lightboxSrc = null)}
-/>
+<Lightbox src={lightboxSrc} alt="Full-size view" onclose={() => (lightboxSrc = null)} />
 
 <style>
 	.hero {
@@ -116,10 +124,22 @@
 	}
 
 	.info-image {
+		display: block;
 		width: 100%;
 		max-width: 320px;
-		height: auto;
 		box-shadow: 0 10px 30px rgb(35 22 14 / 0.25);
+		cursor: zoom-in;
+		transition: transform 150ms;
+	}
+
+	.info-image:hover {
+		transform: scale(1.02);
+	}
+
+	.info-image img {
+		display: block;
+		width: 100%;
+		height: auto;
 	}
 
 	.info-text {
@@ -159,35 +179,89 @@
 	.order {
 		/* Keeps the heading clear of the sticky header when Contact jumps here. */
 		scroll-margin-top: 5.5rem;
-		padding: 1rem 1.25rem 4rem;
+		max-width: 60rem;
+		margin: 0 auto;
+		padding: 1.5rem 1.25rem 4.5rem;
 		text-align: center;
 	}
 
-	.order-body {
+	.order h2 {
+		margin-bottom: 2rem;
+		font-size: clamp(1.9rem, 4vw, 2.6rem);
+	}
+
+	/* The two ways to order, side by side with "or" between them; stacked on
+	   narrow screens. */
+	.order-options {
+		display: grid;
+		grid-template-columns: 1fr;
+		gap: 1rem;
+		align-items: stretch;
+	}
+
+	@media (min-width: 700px) {
+		.order-options {
+			grid-template-columns: 1fr auto 1fr;
+			gap: 1.5rem;
+		}
+	}
+
+	.order-card {
 		display: flex;
 		flex-direction: column;
 		align-items: center;
 		gap: 0.6rem;
-		font-size: clamp(1.1rem, 2.5vw, 1.3rem);
+		padding: 2rem 1.5rem 1.75rem;
+		border: 1px solid rgb(35 22 14 / 0.25);
+		background: rgb(255 255 255 / 0.55);
+		color: var(--saj-dark);
+		text-decoration: none;
 		text-wrap: balance;
+		transition:
+			border-color 150ms,
+			box-shadow 150ms,
+			transform 150ms;
 	}
 
-	.order h2 {
-		margin-bottom: 1rem;
-		font-size: clamp(1.9rem, 4vw, 2.6rem);
+	.order-card:hover,
+	.order-card:focus-visible {
+		border-color: var(--saj-red);
+		box-shadow: 0 10px 28px rgb(35 22 14 / 0.18);
+		transform: translateY(-3px);
+		text-decoration: none;
 	}
 
 	.order-icon {
+		display: grid;
+		place-items: center;
+		width: 5rem;
+		height: 5rem;
+		margin-bottom: 0.4rem;
+		border-radius: 9999px;
+		background: rgb(214 70 70 / 0.1);
 		color: var(--saj-red);
-		transition: transform 150ms;
 	}
 
-	.order-icon:hover {
-		transform: scale(1.12);
+	.order-text {
+		font-size: clamp(1.15rem, 2.4vw, 1.35rem);
+		line-height: 1.3;
+	}
+
+	.order-text::first-letter {
+		text-transform: uppercase;
+	}
+
+	.order-handle {
+		color: var(--saj-red);
+		font-size: 1rem;
+		overflow-wrap: anywhere;
 	}
 
 	.order-or {
-		margin-top: 0.5rem;
+		align-self: center;
+		font-size: 1.3rem;
+		font-style: italic;
+		opacity: 0.7;
 	}
 
 	.order-email {
@@ -195,9 +269,19 @@
 		align-items: center;
 		justify-content: center;
 		gap: 0.75rem;
-		margin-top: 1.25rem;
-		font-size: 1.15rem;
+		margin-top: 2.25rem;
+		padding-top: 1.75rem;
+		border-top: 1px solid rgb(35 22 14 / 0.15);
+		font-size: 1.1rem;
 		overflow-wrap: anywhere;
+	}
+
+	/* On phones the address wraps, so the icon sits above the text. */
+	@media (max-width: 699px) {
+		.order-email {
+			flex-direction: column;
+			gap: 0.4rem;
+		}
 	}
 
 	.order-email a {
@@ -208,8 +292,14 @@
 	}
 
 	@media (prefers-reduced-motion: reduce) {
-		.order-icon {
+		.order-card,
+		.info-image {
 			transition: none;
+		}
+
+		.order-card:hover,
+		.order-card:focus-visible {
+			transform: none;
 		}
 	}
 </style>
