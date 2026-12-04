@@ -9,20 +9,35 @@
 	let updateMessage = $state('');
 	let updateError = $state('');
 
-	onMount(async () => {
+	// 'checking' until PocketBase answers, so a missing box is never ambiguous.
+	let dbStatus = $state<'checking' | 'ok' | 'pending' | 'error'>('checking');
+	let checkError = $state('');
+
+	const version = __APP_COMMIT__;
+	const built = new Date(__APP_BUILT__).toLocaleString('fi-FI', {
+		dateStyle: 'short',
+		timeStyle: 'short'
+	});
+
+	async function checkDatabase() {
+		dbStatus = 'checking';
 		try {
 			pending = await pendingMigrations();
-		} catch {
-			// Not being able to check must not block the dashboard.
+			dbStatus = pending.length > 0 ? 'pending' : 'ok';
+		} catch (e) {
+			checkError = e instanceof Error ? e.message : String(e);
+			dbStatus = 'error';
 		}
-	});
+	}
+
+	onMount(checkDatabase);
 
 	async function updateDatabase() {
 		updating = true;
 		updateError = '';
 		try {
 			const applied = await runMigrations();
-			pending = await pendingMigrations();
+			await checkDatabase();
 			updateMessage = `Database updated: ${applied.map((a) => a.migration.description).join('; ')}.`;
 		} catch (e) {
 			updateError = `Database update failed: ${e instanceof Error ? e.message : e}`;
@@ -119,4 +134,16 @@
 			<p class="opacity-70 text-center">Add a new item to the gallery.</p>
 		</a>
 	</div>
+	<p class="mt-10 text-sm opacity-70">
+		Version {version}, built {built}. Database:
+		{#if dbStatus === 'checking'}
+			checking…
+		{:else if dbStatus === 'ok'}
+			up to date.
+		{:else if dbStatus === 'pending'}
+			update needed (see the box above).
+		{:else}
+			could not be checked ({checkError}). Try logging out and in again.
+		{/if}
+	</p>
 </div>
