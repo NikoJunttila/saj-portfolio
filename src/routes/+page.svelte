@@ -118,7 +118,7 @@
 		gap: 2rem;
 		align-items: center;
 		justify-items: center;
-		max-width: 1250px;
+		max-width: 1400px;
 		margin: 0 auto;
 		padding: 1.5rem 1.25rem 3rem;
 	}
@@ -127,9 +127,20 @@
 		display: block;
 		width: 100%;
 		max-width: 320px;
-		box-shadow: 0 10px 30px rgb(35 22 14 / 0.25);
+		/* drop-shadow follows the artwork outline, so cut-out images get no box. */
+		filter: drop-shadow(0 10px 18px rgb(35 22 14 / 0.3));
 		cursor: zoom-in;
 		transition: transform 150ms;
+	}
+
+	/* The tall cutting board on the left gets a little more room. */
+	.info-image:first-child {
+		max-width: 390px;
+	}
+
+	/* The clipboard on the right is wide, and its menu text needs the size. */
+	.info-image:last-child {
+		max-width: 460px;
 	}
 
 	.info-image:hover {
@@ -170,7 +181,7 @@
 
 	@media (min-width: 900px) {
 		.info {
-			grid-template-columns: minmax(0, 1fr) minmax(0, 1.6fr) minmax(0, 1fr);
+			grid-template-columns: minmax(0, 1.1fr) minmax(0, 1.5fr) minmax(0, 1.35fr);
 			gap: 2.5rem;
 			padding-top: 2rem;
 		}
