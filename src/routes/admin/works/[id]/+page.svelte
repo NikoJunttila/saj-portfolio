@@ -3,11 +3,16 @@
 	import { goto } from '$app/navigation';
 	import { pb } from '$lib/pocketbase';
 	import type { RecordModel } from 'pocketbase';
+	import { CATEGORIES, fallbackTags, isValidYear, type Category } from '$lib/portfolio';
 
 	let work: RecordModel | null = $state(null);
 	let title = $state('');
 	let description = $state('');
 	let groupId = $state('');
+	let category: Category = $state('illustrations');
+	let year = $state(new Date().getFullYear());
+	// How many works share this work's group (including itself).
+	let groupSize = $state(0);
 	let newImage: File | null = $state(null);
 	let isSaving = $state(false);
 
@@ -24,6 +29,20 @@
 				title = record.title;
 				description = record.description;
 				groupId = record.group_id;
+				// Untagged works show what they currently count as.
+				const tags = fallbackTags(record as never);
+				category = tags.category;
+				year = tags.year;
+				if (record.group_id) {
+					pb.collection('works')
+						.getFullList({
+							filter: pb.filter('group_id = {:g}', { g: record.group_id }),
+							fields: 'id',
+							requestKey: null
+						})
+						.then((members) => (groupSize = members.length))
+						.catch(() => {});
+				}
 			})
 			.catch((err) => {
 				console.error('Error fetching work:', err);
@@ -41,6 +60,10 @@
 
 	async function save() {
 		if (!work) return;
+		if (!isValidYear(year)) {
+			alert('Year must be a whole number, for example 2026.');
+			return;
+		}
 		isSaving = true;
 
 		try {
@@ -56,7 +79,22 @@
 				formData.append('image', newImage);
 			}
 
+			formData.append('category', category);
+			formData.append('year', String(year));
+
 			await pb.collection('works').update(work.id, formData);
+
+			// A group shares one category and year: carry them to its other works.
+			if (groupId) {
+				const members = await pb.collection('works').getFullList({
+					filter: pb.filter('group_id = {:g} && id != {:id}', { g: groupId, id: work.id }),
+					fields: 'id',
+					requestKey: null
+				});
+				for (const member of members) {
+					await pb.collection('works').update(member.id, { category, year }, { requestKey: null });
+				}
+			}
 			alert('Work updated successfully!');
 			goto('/admin/works');
 		} catch (err) {
@@ -104,6 +142,24 @@
 				<span>Description</span>
 				<textarea class="textarea" rows="4" bind:value={description} disabled={isSaving}></textarea>
 			</label>
+
+			<div class="flex flex-wrap gap-4">
+				<label class="label w-48">
+					<span>Category</span>
+					<select class="select" bind:value={category} disabled={isSaving}>
+						{#each CATEGORIES as option (option.key)}
+							<option value={option.key}>{option.label}</option>
+						{/each}
+					</select>
+				</label>
+				<label class="label w-32">
+					<span>Year</span>
+					<input class="input" type="number" step="1" bind:value={year} disabled={isSaving} />
+				</label>
+			</div>
+			{#if groupSize > 1}
+				<p class="text-sm opacity-70">Applies to all {groupSize} works in this group.</p>
+			{/if}
 
 			<label class="label">
 				<span>Group ID</span>
