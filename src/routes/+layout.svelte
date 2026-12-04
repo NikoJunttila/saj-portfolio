@@ -106,30 +106,24 @@
 <svelte:head>
 	<title>SAJ Art Commissions</title>
 	<link rel="icon" href="/saj/logo.png" />
-	<meta
-		name="description"
-		content="Bring your characters to life with high-quality, custom illustrations. Specializing in character design and expressive poses."
-	/>
+	<meta name="description" content="SAJ commissions &amp; portfolio" />
 
 	<!-- Open Graph / Facebook -->
 	<meta property="og:type" content="website" />
 	<meta property="og:url" content="https://sajportfolio.com/" />
 	<meta property="og:title" content="Art Commissions" />
-	<meta
-		property="og:description"
-		content="Bring your characters to life with high-quality, custom illustrations. Specializing in character design and expressive poses."
-	/>
-	<meta property="og:image" content="https://sajportfolio.com/meta.webp" />
+	<meta property="og:description" content="SAJ commissions &amp; portfolio" />
+	<meta property="og:image" content="https://sajportfolio.com/saj/logo-card.png" />
+	<meta property="og:image:width" content="600" />
+	<meta property="og:image:height" content="600" />
 
 	<!-- Twitter -->
-	<meta property="twitter:card" content="summary_large_image" />
+	<!-- "summary" shows the square logo as a small thumbnail, not a wide banner. -->
+	<meta property="twitter:card" content="summary" />
 	<meta property="twitter:url" content="https://sajportfolio.com/" />
 	<meta property="twitter:title" content="Art Commissions" />
-	<meta
-		property="twitter:description"
-		content="Bring your characters to life with high-quality, custom illustrations. Specializing in character design and expressive poses."
-	/>
-	<meta property="twitter:image" content="https://sajportfolio.com/meta.webp" />
+	<meta property="twitter:description" content="SAJ commissions &amp; portfolio" />
+	<meta property="twitter:image" content="https://sajportfolio.com/saj/logo-card.png" />
 </svelte:head>
 {#snippet pill(short: boolean)}
 	<a href="/#order" onclick={closeMenu} class="pill" title="How to order">
