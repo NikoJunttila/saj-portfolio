@@ -46,7 +46,8 @@
 		return selection?.category === category && selection.year === year;
 	}
 
-	function choose(sel: Selection) {
+	// null is "All": every work.
+	function choose(sel: Selection | null) {
 		// The box stays open beside the grid on wide screens; on narrow ones it
 		// covers the grid, so it closes once a choice is made.
 		if (!window.matchMedia(DESKTOP).matches) menuOpen = false;
@@ -210,6 +211,13 @@
 
 			{#if menuOpen}
 				<nav id="portfolio-filter" class="filter-box" aria-label="Portfolio categories">
+					<button
+						class="filter-category filter-all"
+						aria-current={selection === null ? 'true' : undefined}
+						onclick={() => choose(null)}
+					>
+						All
+					</button>
 					{#each menu as section (section.category)}
 						<button
 							class="filter-category"
@@ -400,6 +408,10 @@
 
 	.filter-category {
 		font-size: 1.45rem;
+	}
+
+	.filter-all {
+		margin-bottom: 0.9rem;
 	}
 
 	.filter-year {

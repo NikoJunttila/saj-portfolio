@@ -22,6 +22,9 @@ export interface MenuSection {
 	years: number[];
 }
 
+// The URL value for "All": every work, no filter.
+export const ALL = 'all';
+
 // year null means every year of the category.
 export interface Selection {
 	category: Category;
@@ -64,11 +67,13 @@ export function buildMenu(rows: TagRow[]): MenuSection[] {
 
 // Reads the selection from the URL. Anything missing or invalid falls back
 // to something that has works, so a stale link never shows an empty grid.
-// Returns null when there is no menu (nothing tagged): show everything.
+// Returns null to show everything: when there is no menu (nothing tagged),
+// or when "All" is chosen (?category=all).
 export function parseSelection(params: URLSearchParams, menu: MenuSection[]): Selection | null {
 	if (menu.length === 0) return null;
 
 	const requested = params.get('category');
+	if (requested === ALL) return null;
 	const section = menu.find((s) => s.category === requested);
 	const rawYear = params.get('year');
 
@@ -90,7 +95,8 @@ export function parseSelection(params: URLSearchParams, menu: MenuSection[]): Se
 	};
 }
 
-export function selectionQuery(sel: Selection): string {
+export function selectionQuery(sel: Selection | null): string {
+	if (sel === null) return `category=${ALL}`;
 	return sel.year === null
 		? `category=${sel.category}`
 		: `category=${sel.category}&year=${sel.year}`;

@@ -10,7 +10,7 @@
 	let updateError = $state('');
 
 	// 'checking' until PocketBase answers, so a missing box is never ambiguous.
-	let dbStatus = $state<'checking' | 'ok' | 'pending' | 'error'>('checking');
+	let dbStatus = $state<'checking' | 'ok' | 'pending' | 'error' | 'not-superuser'>('checking');
 	let checkError = $state('');
 
 	const version = __APP_COMMIT__;
@@ -20,6 +20,12 @@
 	});
 
 	async function checkDatabase() {
+		// Only a PocketBase superuser may read or change the database structure;
+		// a Google login is an ordinary user and gets refused.
+		if (!pb.authStore.isSuperuser) {
+			dbStatus = 'not-superuser';
+			return;
+		}
 		dbStatus = 'checking';
 		try {
 			pending = await pendingMigrations();
@@ -142,6 +148,9 @@
 			up to date.
 		{:else if dbStatus === 'pending'}
 			update needed (see the box above).
+		{:else if dbStatus === 'not-superuser'}
+			not checked. Database updates need the PocketBase superuser: log out, then log in with email
+			and password instead of Google.
 		{:else}
 			could not be checked ({checkError}). Try logging out and in again.
 		{/if}
