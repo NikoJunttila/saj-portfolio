@@ -3,10 +3,9 @@
 The Portfolio filter needs two new fields in PocketBase. Until they exist and
 works are tagged, `/portfolio` shows every work and hides the dropdown.
 
-1. In the PocketBase admin (`https://pocket.junttila.dev/_/`), collection
-   `works`: add field `category` (Select, single, values `illustrations` and
-   `game_assets`) and field `year` (Number, no decimals). Both optional.
-2. Log in at `/admin`, open **Manage Works** and press **Tag untagged works**.
+1. Log in at `/admin`. The dashboard shows "Database update needed": press
+   **Update database**. It adds `category` and `year` to `works`.
+2. Open **Manage Works** and press **Tag untagged works**.
    Every untagged work becomes Illustrations with the year it was uploaded.
 3. Fix any work that should be Game assets or another year from its edit page.
    Works in a group always share one category and year.
@@ -17,6 +16,10 @@ works are tagged, `/portfolio` shows every work and hides the dropdown.
    (same file names), and add `cutlery.png` for the "Ready to order?" section
    when it arrives. Images can also be changed from **Edit commission page**
    in the admin without a deploy.
+
+Database changes live in `src/lib/migrations.ts`. Add an entry there, deploy,
+and press **Update database** on the admin dashboard; no need to open the
+PocketBase admin. Each change only adds what is missing.
 
 Local builds: `npm run build` needs Node 20 or 22 for the Vercel adapter step.
 Tests: `npm test`.

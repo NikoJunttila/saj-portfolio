@@ -147,7 +147,7 @@
 		<div class="header-row">
 			<a href="/" onclick={closeMenu} class="brand">
 				<span class="brand-logo">
-					<img src="/saj/logo.png" alt="" width="44" height="43" />
+					<img src="/saj/logo.png" alt="" width="56" height="53" />
 				</span>
 				<span class="brand-name">SAJ</span>
 			</a>
@@ -312,16 +312,13 @@
 	.brand-logo {
 		display: grid;
 		place-items: center;
-		width: 3.25rem;
-		height: 3.25rem;
-		border-radius: 9999px;
-		background: var(--saj-light);
-		overflow: hidden;
+		width: 3.5rem;
+		height: 3.5rem;
 		flex-shrink: 0;
 	}
 
 	.brand-logo img {
-		width: 78%;
+		width: 100%;
 		height: auto;
 		image-rendering: pixelated;
 	}

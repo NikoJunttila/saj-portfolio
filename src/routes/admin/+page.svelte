@@ -1,6 +1,35 @@
 <script lang="ts">
 	import { pb } from '$lib/pocketbase';
 	import { goto } from '$app/navigation';
+	import { onMount } from 'svelte';
+	import { pendingMigrations, runMigrations, type PendingMigration } from '$lib/migrations';
+
+	let pending = $state<PendingMigration[]>([]);
+	let updating = $state(false);
+	let updateMessage = $state('');
+	let updateError = $state('');
+
+	onMount(async () => {
+		try {
+			pending = await pendingMigrations();
+		} catch {
+			// Not being able to check must not block the dashboard.
+		}
+	});
+
+	async function updateDatabase() {
+		updating = true;
+		updateError = '';
+		try {
+			const applied = await runMigrations();
+			pending = await pendingMigrations();
+			updateMessage = `Database updated: ${applied.map((a) => a.migration.description).join('; ')}.`;
+		} catch (e) {
+			updateError = `Database update failed: ${e instanceof Error ? e.message : e}`;
+		} finally {
+			updating = false;
+		}
+	}
 
 	function logout() {
 		pb.authStore.clear();
@@ -13,6 +42,38 @@
 		<h1 class="h1">Admin Dashboard</h1>
 		<button class="btn preset-filled-error-500" onclick={logout}> Logout </button>
 	</div>
+
+	{#if pending.length > 0}
+		<div class="card preset-tonal-warning p-6 mb-8 flex flex-col gap-3">
+			<h3 class="h3">Database update needed</h3>
+			<ul class="list-disc pl-5">
+				{#each pending as { migration, missing } (migration.description)}
+					<li>
+						{migration.description}
+						<span class="opacity-70"
+							>(adds {missing.map((f) => f.name).join(', ')} to {migration.collection})</span
+						>
+					</li>
+				{/each}
+			</ul>
+			<button
+				class="btn preset-filled-primary-500 self-start"
+				onclick={updateDatabase}
+				disabled={updating}
+			>
+				{updating ? 'Updating…' : 'Update database'}
+			</button>
+		</div>
+	{/if}
+	{#if updateMessage}
+		<p class="card preset-tonal-success p-4 mb-8">
+			{updateMessage} Next: open <a class="anchor" href="/admin/works">Manage Works</a> and press "Tag
+			untagged works".
+		</p>
+	{/if}
+	{#if updateError}
+		<p class="card preset-tonal-error p-4 mb-8">{updateError}</p>
+	{/if}
 
 	<div class="grid grid-cols-1 md:grid-cols-2 gap-8">
 		<!-- Frontpage -->
