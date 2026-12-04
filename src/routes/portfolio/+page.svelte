@@ -51,7 +51,8 @@
 		// The box stays open beside the grid on wide screens; on narrow ones it
 		// covers the grid, so it closes once a choice is made.
 		if (!window.matchMedia(DESKTOP).matches) menuOpen = false;
-		goto(`/portfolio?${selectionQuery(sel)}`, { noScroll: true, keepFocus: true });
+		const query = selectionQuery(sel);
+		goto(query ? `/portfolio?${query}` : '/portfolio', { noScroll: true, keepFocus: true });
 	}
 
 	// --- Works -------------------------------------------------------------

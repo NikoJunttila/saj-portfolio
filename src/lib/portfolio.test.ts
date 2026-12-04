@@ -59,16 +59,15 @@ const menu = [
 ] as const;
 const sel = (q: string) => parseSelection(new URLSearchParams(q), menu as any);
 
-test('parseSelection defaults and bad input', () => {
+test('parseSelection: All by default, and for bad input', () => {
 	expect(parseSelection(new URLSearchParams(''), [])).toBeNull();
-	expect(sel('')).toEqual({ category: 'illustrations', year: 2027 });
+	expect(sel('')).toBeNull();
+	expect(sel('category=all')).toBeNull();
+	expect(sel('category=mecha&year=abc')).toBeNull();
+	expect(sel('year=2026')).toBeNull();
 	expect(sel('category=game_assets')).toEqual({ category: 'game_assets', year: null });
 	expect(sel('category=game_assets&year=2026')).toEqual({ category: 'game_assets', year: 2026 });
-	expect(sel('category=mecha&year=abc')).toEqual({ category: 'illustrations', year: 2027 });
 	expect(sel('category=game_assets&year=2027')).toEqual({ category: 'game_assets', year: 2026 });
-	expect(sel('year=2026')).toEqual({ category: 'illustrations', year: 2026 });
-	expect(sel('category=all')).toBeNull();
-	expect(sel('category=all&year=2026')).toBeNull();
 });
 
 test('selectionFilter and selectionQuery', () => {
@@ -80,7 +79,7 @@ test('selectionFilter and selectionQuery', () => {
 		'category=illustrations&year=2026'
 	);
 	expect(selectionQuery({ category: 'game_assets', year: null })).toBe('category=game_assets');
-	expect(selectionQuery(null)).toBe('category=all');
+	expect(selectionQuery(null)).toBe('');
 });
 
 test('groupWorks keeps order and merges by group_id', () => {

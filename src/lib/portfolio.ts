@@ -22,9 +22,6 @@ export interface MenuSection {
 	years: number[];
 }
 
-// The URL value for "All": every work, no filter.
-export const ALL = 'all';
-
 // year null means every year of the category.
 export interface Selection {
 	category: Category;
@@ -65,27 +62,16 @@ export function buildMenu(rows: TagRow[]): MenuSection[] {
 	}).filter((section) => section.years.length > 0);
 }
 
-// Reads the selection from the URL. Anything missing or invalid falls back
-// to something that has works, so a stale link never shows an empty grid.
-// Returns null to show everything: when there is no menu (nothing tagged),
-// or when "All" is chosen (?category=all).
+// Reads the selection from the URL. Returns null to show everything ("All"):
+// the default for a plain /portfolio link, and the fallback for a missing or
+// unknown category or when there is no menu (nothing tagged). An unknown year
+// falls back to the category's newest, so a stale link never shows an empty
+// grid.
 export function parseSelection(params: URLSearchParams, menu: MenuSection[]): Selection | null {
-	if (menu.length === 0) return null;
+	const section = menu.find((s) => s.category === params.get('category'));
+	if (!section) return null;
 
-	const requested = params.get('category');
-	if (requested === ALL) return null;
-	const section = menu.find((s) => s.category === requested);
 	const rawYear = params.get('year');
-
-	if (!section) {
-		const first = menu[0];
-		const year = Number(rawYear);
-		return {
-			category: first.category,
-			year: rawYear !== null && first.years.includes(year) ? year : first.years[0]
-		};
-	}
-
 	if (rawYear === null) return { category: section.category, year: null };
 
 	const year = Number(rawYear);
@@ -95,8 +81,9 @@ export function parseSelection(params: URLSearchParams, menu: MenuSection[]): Se
 	};
 }
 
+// The query string for a selection; empty for "All".
 export function selectionQuery(sel: Selection | null): string {
-	if (sel === null) return `category=${ALL}`;
+	if (sel === null) return '';
 	return sel.year === null
 		? `category=${sel.category}`
 		: `category=${sel.category}&year=${sel.year}`;
