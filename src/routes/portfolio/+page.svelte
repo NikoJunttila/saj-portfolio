@@ -408,6 +408,9 @@
 	}
 
 	.filter-category {
+		/* Each entry on its own line, however wide the box is. */
+		display: block;
+		text-align: left;
 		font-size: 1.45rem;
 	}
 
